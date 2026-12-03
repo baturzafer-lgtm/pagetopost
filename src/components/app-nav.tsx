@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { logoutAction } from "@/app/actions/auth";
 import { Logo } from "./logo";
 
 const items = [
@@ -22,7 +23,7 @@ function useActive() {
   return (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function Sidebar({ workspaceName }: { workspaceName: string }) {
+export function Sidebar({ workspaceName, userName }: { workspaceName: string; userName: string }) {
   const isActive = useActive();
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white p-4 lg:flex">
@@ -43,7 +44,10 @@ export function Sidebar({ workspaceName }: { workspaceName: string }) {
           </Link>
         ))}
       </nav>
-      <Link href="/login" className="rounded-xl px-3 py-2 text-sm text-slate-500 hover:bg-slate-50">Abmelden</Link>
+      <form action={logoutAction}>
+        <p className="truncate px-3 pb-1 text-xs text-slate-500">{userName}</p>
+        <button type="submit" className="w-full rounded-xl px-3 py-2 text-left text-sm text-slate-500 hover:bg-slate-50">Abmelden</button>
+      </form>
     </aside>
   );
 }
@@ -75,7 +79,9 @@ export function MobileNav({ workspaceName }: { workspaceName: string }) {
                 <span aria-hidden className="w-5 text-center">{i.icon}</span>{i.label}
               </Link>
             ))}
-            <Link href="/login" className="block rounded-xl px-3 py-3 text-sm text-slate-500">Abmelden</Link>
+            <form action={logoutAction}>
+              <button type="submit" className="block w-full rounded-xl px-3 py-3 text-left text-sm text-slate-500">Abmelden</button>
+            </form>
           </div>
         </div>
       )}

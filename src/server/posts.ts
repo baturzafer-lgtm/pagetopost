@@ -307,7 +307,7 @@ export function listPostableAssets(workspaceId: string, limit = 50): PostableAss
     .orderBy(desc(assets.createdAt))
     .limit(limit)
     .all();
-  return rows.map((r) => ({ id: r.id, kind: r.kind as "image" | "video", mime: r.mime, prompt: r.prompt, sandbox: r.provider === "sandbox", createdAt: r.createdAt }));
+  return rows.map((r) => ({ id: r.id, kind: r.kind as "image" | "video", mime: r.mime, prompt: r.prompt, sandbox: r.provider === "sandbox" || r.provider === "premium", createdAt: r.createdAt }));
 }
 
 /**

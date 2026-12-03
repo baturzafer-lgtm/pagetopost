@@ -5,7 +5,10 @@ export type Role = "owner" | "admin" | "editor" | "viewer";
 export type SocialPlatform = "instagram" | "facebook" | "tiktok" | "youtube" | "x";
 export type AiProviderId = "openai" | "gemini" | "replicate";
 /** "sandbox" ist der Mock-Provider ohne Key. */
-export type GenerationProviderId = AiProviderId | "sandbox";
+/** Eigene KI-Accounts (BYO) oder Sandbox. */
+export type OwnGenerationProviderId = AiProviderId | "sandbox";
+/** Zusätzlich die kostenpflichtigen App-eigenen Premium-Leistungen. */
+export type GenerationProviderId = OwnGenerationProviderId | "premium";
 export type MediaKind = "text" | "image" | "video";
 export type PlanMonths = 1 | 3 | 6 | 12;
 
@@ -100,7 +103,7 @@ export interface Asset {
 }
 
 export interface Budget {
-  scope: "generation" | "ads";
+  scope: "generation" | "ads" | "premium";
   /** Abrechnungsmonat, z. B. "2026-12" (Europe/Vienna). */
   period: string;
   softCapCents: number;

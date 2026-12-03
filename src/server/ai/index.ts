@@ -1,4 +1,4 @@
-import type { AiProviderId, GenerationProviderId } from "@/lib/types";
+import type { AiProviderId, OwnGenerationProviderId } from "@/lib/types";
 import { geminiAdapter } from "./gemini";
 import { openaiAdapter } from "./openai";
 import { replicateAdapter } from "./replicate";
@@ -11,7 +11,7 @@ export function isAiProviderId(v: unknown): v is AiProviderId {
   return typeof v === "string" && (AI_PROVIDER_IDS as string[]).includes(v);
 }
 
-export function getAdapter(id: GenerationProviderId, http?: HttpOptions): AiProviderAdapter {
+export function getAdapter(id: OwnGenerationProviderId, http?: HttpOptions): AiProviderAdapter {
   switch (id) {
     case "openai":
       return openaiAdapter(http);

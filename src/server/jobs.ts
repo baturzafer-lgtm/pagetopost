@@ -1,12 +1,13 @@
 import { and, desc, eq, inArray, lt } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import type { Asset, ContentSuggestion, GenerationJob, GenerationProviderId, Role } from "@/lib/types";
+import type { Asset, ContentSuggestion, GenerationJob, OwnGenerationProviderId, Role } from "@/lib/types";
 import { getAdapter, isAiProviderId, type AiProviderAdapter } from "./ai";
 import { getPlainKey } from "./ai-keys";
 import { getBudget, recordUsage } from "./budget";
 import { ensureAccess } from "./billing/subscription";
 import { checkSpend, describeDenied, type SpendDecision } from "./budget-logic";
 import { canEditContent } from "./permissions";
+import { generatePremiumMock } from "./premium/provider";
 import { getStorage } from "./storage";
 import type { Result } from "./workspaces";
 
@@ -39,7 +40,7 @@ const toJob = (r: JobRow): GenerationJob => ({
 export const promptFromSuggestion = (s: Pick<ContentSuggestion, "title" | "body">) => `${s.title}. ${s.body}`.replace(/\s+/g, " ").trim().slice(0, MAX_PROMPT);
 
 export interface JobOption {
-  provider: GenerationProviderId;
+  provider: OwnGenerationProviderId;
   label: string;
   kinds: Partial<Record<"image" | "video", { cents: number; blocked: string | null; warning: boolean }>>;
 }
@@ -47,7 +48,7 @@ export interface JobOption {
 /** Verfügbare Anbieter (Sandbox immer, echte nur mit hinterlegtem Key) inkl. Kostenschätzung und Budget-Prüfung vor dem Start. */
 export function listJobOptions(workspaceId: string, now = new Date()): JobOption[] {
   const budget = getBudget(workspaceId, "generation", now);
-  const ids: GenerationProviderId[] = ["sandbox", "openai", "gemini", "replicate"];
+  const ids: OwnGenerationProviderId[] = ["sandbox", "openai", "gemini", "replicate"];
   const options: JobOption[] = [];
   for (const id of ids) {
     if (id !== "sandbox" && !getPlainKey(workspaceId, id)) continue;
@@ -90,7 +91,7 @@ export function startJob(
   if (provider !== "sandbox" && !isAiProviderId(provider)) return fail("Unbekannter Anbieter.");
   if (input.kind !== "image" && input.kind !== "video") return fail("Bitte wähle Bild oder Video.");
   const kind: "image" | "video" = input.kind;
-  const providerId = provider as GenerationProviderId;
+  const providerId = provider as OwnGenerationProviderId;
   const ad = adapter ?? getAdapter(providerId);
   if (kind === "image" ? !ad.generateImage : !ad.generateVideo) return fail("Dieser Anbieter unterstützt diese Medienart nicht.");
   if (providerId !== "sandbox" && !getPlainKey(actor.workspaceId, providerId)) return fail("Für diesen Anbieter ist kein KI-Key hinterlegt.");
@@ -145,10 +146,15 @@ export async function runJob(jobId: string, adapterOverride?: AiProviderAdapter)
   };
 
   try {
-    const adapter = adapterOverride ?? getAdapter(claimed.provider);
-    const key = claimed.provider === "sandbox" ? "" : getPlainKey(claimed.workspaceId, claimed.provider);
-    if (key === null) return finishFailed("Der KI-Key ist nicht mehr verfügbar. Bitte unter „KI & Budgets“ neu hinterlegen.");
-    const result = claimed.kind === "image" ? await adapter.generateImage!(key, claimed.prompt) : await adapter.generateVideo!(key, claimed.prompt);
+    let result;
+    if (claimed.provider === "premium") {
+      result = await generatePremiumMock(claimed.id, claimed.prompt);
+    } else {
+      const adapter = adapterOverride ?? getAdapter(claimed.provider);
+      const key = claimed.provider === "sandbox" ? "" : getPlainKey(claimed.workspaceId, claimed.provider);
+      if (key === null) return finishFailed("Der KI-Key ist nicht mehr verfügbar. Bitte unter „KI & Budgets“ neu hinterlegen.");
+      result = claimed.kind === "image" ? await adapter.generateImage!(key, claimed.prompt) : await adapter.generateVideo!(key, claimed.prompt);
+    }
 
     const storage = getStorage();
     const stored: { id: string; kind: Asset["kind"]; mime: string; storageKey: string; bytes: number }[] = [];
@@ -162,7 +168,7 @@ export async function runJob(jobId: string, adapterOverride?: AiProviderAdapter)
     db.transaction((tx) => {
       for (const s of stored) tx.insert(assets).values({ ...s, workspaceId: claimed.workspaceId, jobId: claimed.id, createdAt: now.toISOString() }).run();
       tx.update(generationJobs).set({ status: "done", costCents: result.costCents, finishedAt: now.toISOString() }).where(eq(generationJobs.id, jobId)).run();
-      recordUsage(tx, { workspaceId: claimed.workspaceId, scope: "generation", costCents: result.costCents, jobId, note: `${claimed.provider} ${claimed.kind}` }, now);
+      recordUsage(tx, { workspaceId: claimed.workspaceId, scope: claimed.provider === "premium" ? "premium" : "generation", costCents: result.costCents, jobId, note: `${claimed.provider} ${claimed.kind}` }, now);
     });
   } catch (e) {
     finishFailed(e instanceof Error && e.message ? e.message.slice(0, 300) : "Unbekannter Fehler bei der Erzeugung.");

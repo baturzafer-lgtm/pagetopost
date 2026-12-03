@@ -132,7 +132,7 @@ export const budgets = sqliteTable(
     workspaceId: text("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
-    scope: text("scope", { enum: ["generation", "ads"] }).notNull(),
+    scope: text("scope", { enum: ["generation", "ads", "premium"] }).notNull(),
     softCapCents: integer("soft_cap_cents").notNull(),
     hardCapCents: integer("hard_cap_cents").notNull(),
   },
@@ -148,7 +148,7 @@ export const generationJobs = sqliteTable(
       .references(() => workspaces.id, { onDelete: "cascade" }),
     suggestionId: text("suggestion_id").references(() => contentSuggestions.id, { onDelete: "set null" }),
     createdBy: text("created_by").notNull(),
-    provider: text("provider", { enum: ["openai", "gemini", "replicate", "sandbox"] }).notNull(),
+    provider: text("provider", { enum: ["openai", "gemini", "replicate", "sandbox", "premium"] }).notNull(),
     kind: text("kind", { enum: ["image", "video"] }).notNull(),
     prompt: text("prompt").notNull(),
     status: text("status", { enum: ["queued", "running", "done", "failed"] }).notNull(),
@@ -189,7 +189,7 @@ export const usageEntries = sqliteTable(
     workspaceId: text("workspace_id")
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
-    scope: text("scope", { enum: ["generation", "ads"] }).notNull(),
+    scope: text("scope", { enum: ["generation", "ads", "premium"] }).notNull(),
     period: text("period").notNull(),
     costCents: integer("cost_cents").notNull(),
     jobId: text("job_id"),
@@ -294,3 +294,27 @@ export const stripeEvents = sqliteTable("stripe_events", {
   type: text("type").notNull(),
   processedAt: text("processed_at").notNull(),
 });
+
+/** Journal der kostenpflichtigen Premium-Leistungen. Umfang, Modell und Preis sind der bestätigte Stand zum Zeitpunkt des Auftrags. */
+export const premiumOrders = sqliteTable(
+  "premium_orders",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => generationJobs.id, { onDelete: "cascade" }),
+    serviceId: text("service_id").notNull(),
+    serviceLabel: text("service_label").notNull(),
+    scopeText: text("scope_text").notNull(),
+    model: text("model").notNull(),
+    quantity: integer("quantity").notNull(),
+    unitCents: integer("unit_cents").notNull(),
+    totalCents: integer("total_cents").notNull(),
+    confirmedBy: text("confirmed_by").notNull(),
+    confirmedAt: text("confirmed_at").notNull(),
+  },
+  (t) => [uniqueIndex("premium_job_idx").on(t.jobId), index("premium_ws_idx").on(t.workspaceId, t.confirmedAt)],
+);

@@ -9,7 +9,7 @@ const { budgets, usageEntries, generationJobs } = schema;
 
 export type DbLike = Db | Parameters<Parameters<Db["transaction"]>[0]>[0];
 type Scope = Budget["scope"];
-const SCOPES: Scope[] = ["generation", "ads"];
+const SCOPES: Scope[] = ["generation", "ads", "premium"];
 
 function ensureBudgets(db: DbLike, workspaceId: string) {
   for (const scope of SCOPES) {
@@ -30,11 +30,13 @@ export function getBudgets(workspaceId: string, now = new Date(), db: DbLike = g
     .where(and(eq(usageEntries.workspaceId, workspaceId), eq(usageEntries.period, period)))
     .groupBy(usageEntries.scope)
     .all();
-  const reserved = db
-    .select({ total: sql<number>`coalesce(sum(${generationJobs.estimatedCents}), 0)` })
+  const reservedRows = db
+    .select({ premium: sql<number>`${generationJobs.provider} = 'premium'`, total: sql<number>`coalesce(sum(${generationJobs.estimatedCents}), 0)` })
     .from(generationJobs)
     .where(and(eq(generationJobs.workspaceId, workspaceId), inArray(generationJobs.status, ["queued", "running"])))
-    .get();
+    .groupBy(sql`${generationJobs.provider} = 'premium'`)
+    .all();
+  const reservedFor = (premium: boolean) => reservedRows.find((r) => !!r.premium === premium)?.total ?? 0;
   return SCOPES.map((scope) => {
     const row = rows.find((r) => r.scope === scope)!;
     return {
@@ -43,7 +45,7 @@ export function getBudgets(workspaceId: string, now = new Date(), db: DbLike = g
       softCapCents: row.softCapCents,
       hardCapCents: row.hardCapCents,
       spentCents: spent.find((s) => s.scope === scope)?.total ?? 0,
-      reservedCents: scope === "generation" ? (reserved?.total ?? 0) : 0,
+      reservedCents: scope === "generation" ? reservedFor(false) : scope === "premium" ? reservedFor(true) : 0,
     };
   });
 }

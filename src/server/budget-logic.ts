@@ -16,6 +16,8 @@ export interface BudgetUsage extends BudgetCaps {
 export const DEFAULT_CAPS = {
   generation: { softCapCents: 2000, hardCapCents: 3000 },
   ads: { softCapCents: 10000, hardCapCents: 15000 },
+  /** Premium ist kostenpflichtig und startet bewusst ohne Limit: Inhaber:in/Admin legen es aktiv fest. */
+  premium: { softCapCents: 0, hardCapCents: 0 },
 } as const;
 
 export const MAX_HARD_CAP_CENTS = 1_000_000;
@@ -45,6 +47,13 @@ export function describeDenied(reason: "hard_cap_reached" | "would_exceed_hard_c
   return reason === "hard_cap_reached"
     ? "Das Generierungs-Budget für diesen Monat ist aufgebraucht (Hard-Cap). Erhöhe das Limit unter „KI & Budgets“, um fortzufahren."
     : "Dieser Auftrag würde das Hard-Cap des Monatsbudgets überschreiten. Erhöhe das Limit oder wähle einen günstigeren Anbieter.";
+}
+
+export function describePremiumDenied(reason: "hard_cap_reached" | "would_exceed_hard_cap", hardCapCents: number): string {
+  if (hardCapCents === 0) return "Es ist noch kein Premium-Limit festgelegt. Inhaber:in oder Admins legen es unter „KI & Budgets“ fest.";
+  return reason === "hard_cap_reached"
+    ? "Das Premium-Budget für diesen Monat ist aufgebraucht. Erhöhe das Premium-Limit unter „KI & Budgets“, um fortzufahren."
+    : "Dieser Auftrag würde das Premium-Limit des Monats überschreiten. Erhöhe das Limit oder wähle eine günstigere Leistung.";
 }
 
 /** Gültige Limits: ganze Cent-Beträge, 0 ≤ soft ≤ hard ≤ Obergrenze. */

@@ -1,21 +1,4 @@
-import type { AiKeyRef, Budget, GenerationJob, Post, SocialAccount, SubscriptionPlan } from "./types";
-
-export const jobs: GenerationJob[] = [
-  { id: "job_1", workspaceId: "demo", suggestionId: "sug_3", provider: "video-api", kind: "video", status: "running", costCents: 180, createdAt: "2026-12-03T18:30:00Z" },
-  { id: "job_2", workspaceId: "demo", suggestionId: "sug_2", provider: "image-api", kind: "image", status: "done", costCents: 12, createdAt: "2026-12-02T14:05:00Z" },
-  { id: "job_3", workspaceId: "demo", suggestionId: "sug_2", provider: "image-api", kind: "image", status: "stopped_by_budget", costCents: 0, createdAt: "2026-12-03T08:00:00Z" },
-];
-
-export const budgets: Budget[] = [
-  { id: "bud_1", workspaceId: "demo", scope: "generation", period: "monthly", softCapCents: 4000, hardCapCents: 5000, spentCents: 3120 },
-  { id: "bud_2", workspaceId: "demo", scope: "ads", period: "monthly", softCapCents: 10000, hardCapCents: 15000, spentCents: 0 },
-];
-
-export const aiKeys: AiKeyRef[] = [
-  { id: "key_1", workspaceId: "demo", provider: "openai", label: "OpenAI (Text & Bild)", maskedKey: "sk-…a1b2", status: "connected" },
-  { id: "key_2", workspaceId: "demo", provider: "image-api", label: "Bild-API", maskedKey: "—", status: "missing" },
-  { id: "key_3", workspaceId: "demo", provider: "video-api", label: "Video-API (mit Ton)", maskedKey: "—", status: "missing" },
-];
+import type { Post, SocialAccount, SubscriptionPlan } from "./types";
 
 export const socialAccounts: SocialAccount[] = [
   { id: "soc_1", workspaceId: "demo", platform: "instagram", handle: "@cafe.sonnenschein", status: "sandbox" },

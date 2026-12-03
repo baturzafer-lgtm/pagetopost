@@ -104,3 +104,97 @@ export const contentSuggestions = sqliteTable(
   },
   (t) => [index("suggestions_ws_idx").on(t.workspaceId), index("suggestions_src_idx").on(t.sourceId)],
 );
+
+export const aiKeys = sqliteTable(
+  "ai_keys",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    provider: text("provider", { enum: ["openai", "gemini", "replicate"] }).notNull(),
+    /** AES-256-GCM, siehe src/server/crypto.ts. Verlässt nie den Server. */
+    encryptedKey: text("encrypted_key").notNull(),
+    maskedKey: text("masked_key").notNull(),
+    status: text("status", { enum: ["untested", "valid", "invalid"] }).notNull().default("untested"),
+    lastTestedAt: text("last_tested_at"),
+    lastTestMessage: text("last_test_message"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (t) => [uniqueIndex("ai_keys_ws_provider_idx").on(t.workspaceId, t.provider)],
+);
+
+export const budgets = sqliteTable(
+  "budgets",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    scope: text("scope", { enum: ["generation", "ads"] }).notNull(),
+    softCapCents: integer("soft_cap_cents").notNull(),
+    hardCapCents: integer("hard_cap_cents").notNull(),
+  },
+  (t) => [uniqueIndex("budgets_ws_scope_idx").on(t.workspaceId, t.scope)],
+);
+
+export const generationJobs = sqliteTable(
+  "generation_jobs",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    suggestionId: text("suggestion_id").references(() => contentSuggestions.id, { onDelete: "set null" }),
+    createdBy: text("created_by").notNull(),
+    provider: text("provider", { enum: ["openai", "gemini", "replicate", "sandbox"] }).notNull(),
+    kind: text("kind", { enum: ["image", "video"] }).notNull(),
+    prompt: text("prompt").notNull(),
+    status: text("status", { enum: ["queued", "running", "done", "failed"] }).notNull(),
+    estimatedCents: integer("estimated_cents").notNull(),
+    costCents: integer("cost_cents").notNull().default(0),
+    errorMessage: text("error_message"),
+    createdAt: text("created_at").notNull(),
+    startedAt: text("started_at"),
+    finishedAt: text("finished_at"),
+  },
+  (t) => [index("jobs_ws_idx").on(t.workspaceId, t.createdAt)],
+);
+
+export const assets = sqliteTable(
+  "assets",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => generationJobs.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["image", "video", "audio"] }).notNull(),
+    mime: text("mime").notNull(),
+    storageKey: text("storage_key").notNull(),
+    bytes: integer("bytes").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("assets_job_idx").on(t.jobId)],
+);
+
+/** Verbrauchs-Journal; der Monatsverbrauch ist die Summe je Workspace/Scope/Periode. */
+export const usageEntries = sqliteTable(
+  "usage_entries",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    scope: text("scope", { enum: ["generation", "ads"] }).notNull(),
+    period: text("period").notNull(),
+    costCents: integer("cost_cents").notNull(),
+    jobId: text("job_id"),
+    note: text("note").notNull().default(""),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("usage_ws_period_idx").on(t.workspaceId, t.scope, t.period)],
+);

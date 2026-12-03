@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Badge, Card, PageHeader, Progress } from "@/components/ui";
 import { store } from "@/lib/store";
 import { formatEuro, platformLabel, postStatusLabel } from "@/lib/format";
+import { getBudget } from "@/server/budget";
+import { budgetLevel, committedCents } from "@/server/budget-logic";
 import { requireWorkspace } from "@/server/session";
 import { listSources, listSuggestions } from "@/server/sources";
 
@@ -10,13 +12,14 @@ export const metadata: Metadata = { title: "Übersicht" };
 
 export default async function DashboardPage() {
   const { workspace } = await requireWorkspace();
-  const gen = store.listBudgets().find((b) => b.scope === "generation")!;
+  const gen = getBudget(workspace.id, "generation");
+  const used = committedCents(gen);
   const posts = store.listPosts();
   const sources = listSources(workspace.id);
   const openSuggestions = listSuggestions(workspace.id).filter((s) => s.status === "open").length;
   const inReview = posts.filter((p) => p.status === "in_review").length;
   const connected = store.listSocialAccounts().filter((a) => a.status === "connected" || a.status === "sandbox").length;
-  const state = store.budgetState(gen);
+  const state = budgetLevel(used, gen);
 
   const stats = [
     { label: "Quellen", value: sources.length, href: "/quellen" },
@@ -42,12 +45,12 @@ export default async function DashboardPage() {
         </p>
       )}
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card title="Generierungs-Budget (Monat, Demo-Daten)">
+        <Card title="Generierungs-Budget (Monat)">
           <div className="flex items-baseline justify-between text-sm">
-            <span className="text-xl font-semibold">{formatEuro(gen.spentCents)}</span>
+            <span className="text-xl font-semibold">{formatEuro(used)}</span>
             <span className="text-slate-500">von {formatEuro(gen.hardCapCents)}</span>
           </div>
-          <div className="mt-2"><Progress value={gen.spentCents} max={gen.hardCapCents} tone={state === "ok" ? "brand" : state === "soft" ? "amber" : "red"} /></div>
+          <div className="mt-2"><Progress value={used} max={Math.max(gen.hardCapCents, 1)} tone={state === "ok" ? "brand" : state === "soft" ? "amber" : "red"} /></div>
           <p className="mt-2 text-xs text-slate-500">Soft-Cap {formatEuro(gen.softCapCents)} · Hard-Cap stoppt neue Jobs.</p>
         </Card>
         <Card title="Letzte Posts (Demo-Daten)">

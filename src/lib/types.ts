@@ -3,7 +3,9 @@ export type ISODate = string;
 
 export type Role = "owner" | "admin" | "editor" | "viewer";
 export type SocialPlatform = "instagram" | "facebook" | "tiktok";
-export type AiProvider = "openai" | "image-api" | "video-api";
+export type AiProviderId = "openai" | "gemini" | "replicate";
+/** "sandbox" ist der Mock-Provider ohne Key. */
+export type GenerationProviderId = AiProviderId | "sandbox";
 export type MediaKind = "text" | "image" | "video";
 export type PlanMonths = 1 | 3 | 6 | 12;
 
@@ -66,39 +68,57 @@ export interface ContentSuggestion {
   title: string;
   body: string;
   status: "open" | "accepted" | "dismissed";
-  /** "rules" = regelbasierter Fallback, "llm" = per Kunden-Key (noch nicht umgesetzt). */
+  /** "rules" = regelbasierter Fallback, "llm" = per Kunden-Key erzeugt. */
   origin: "rules" | "llm";
 }
 
 export interface GenerationJob {
   id: Id;
   workspaceId: Id;
-  suggestionId: Id;
-  provider: AiProvider;
-  kind: Exclude<MediaKind, "text">;
-  status: "queued" | "running" | "done" | "failed" | "stopped_by_budget";
+  suggestionId: Id | null;
+  createdBy: Id;
+  provider: GenerationProviderId;
+  kind: "image" | "video";
+  prompt: string;
+  status: "queued" | "running" | "done" | "failed";
+  estimatedCents: number;
   costCents: number;
+  errorMessage: string | null;
+  createdAt: ISODate;
+  startedAt: ISODate | null;
+  finishedAt: ISODate | null;
+}
+
+export interface Asset {
+  id: Id;
+  workspaceId: Id;
+  jobId: Id;
+  kind: "image" | "video" | "audio";
+  mime: string;
+  bytes: number;
   createdAt: ISODate;
 }
 
 export interface Budget {
-  id: Id;
-  workspaceId: Id;
   scope: "generation" | "ads";
-  period: "monthly";
+  /** Abrechnungsmonat, z. B. "2026-12" (Europe/Vienna). */
+  period: string;
   softCapCents: number;
   hardCapCents: number;
   spentCents: number;
+  /** Geschätzte Kosten laufender Jobs (queued/running). */
+  reservedCents: number;
 }
 
-export interface AiKeyRef {
+/** Nie mit Klartext- oder Chiffre-Key; nur Anzeige-Metadaten. */
+export interface AiKeyInfo {
   id: Id;
   workspaceId: Id;
-  provider: AiProvider;
-  label: string;
-  /** Nur Maske (z. B. "sk-…a1b2"); der echte Schlüssel gehört später in einen Secret-Store. */
+  provider: AiProviderId;
   maskedKey: string;
-  status: "connected" | "missing";
+  status: "untested" | "valid" | "invalid";
+  lastTestedAt: ISODate | null;
+  lastTestMessage: string | null;
 }
 
 export interface SocialAccount {

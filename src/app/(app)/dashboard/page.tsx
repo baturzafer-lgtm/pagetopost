@@ -18,7 +18,7 @@ export default async function DashboardPage() {
   const sources = listSources(workspace.id);
   const openSuggestions = listSuggestions(workspace.id).filter((s) => s.status === "open").length;
   const inReview = posts.filter((p) => p.status === "in_review").length;
-  const connected = store.listSocialAccounts().filter((a) => a.status === "connected" || a.status === "sandbox").length;
+  const connected = store.listSocialAccounts().filter((a) => a.status === "connected").length;
   const state = budgetLevel(used, gen);
 
   const stats = [
@@ -58,7 +58,7 @@ export default async function DashboardPage() {
             {posts.slice(0, 4).map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                 <span className="min-w-0 truncate"><strong>{platformLabel[p.platform]}</strong> · {p.caption}</span>
-                <Badge tone={p.status === "published" ? "green" : p.status === "in_review" ? "amber" : "gray"}>{postStatusLabel[p.status]}</Badge>
+                <Badge tone={p.status === "posted" ? "green" : p.status === "in_review" ? "amber" : "gray"}>{postStatusLabel[p.status]}</Badge>
               </li>
             ))}
           </ul>

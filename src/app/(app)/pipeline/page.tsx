@@ -11,7 +11,7 @@ const columns: { title: string; statuses: Post["status"][] }[] = [
   { title: "Entwurf", statuses: ["draft"] },
   { title: "Freigabe", statuses: ["in_review", "approved"] },
   { title: "Geplant", statuses: ["scheduled"] },
-  { title: "Historie", statuses: ["published", "failed"] },
+  { title: "Historie", statuses: ["posted", "failed"] },
 ];
 
 export default async function PipelinePage() {
@@ -32,10 +32,10 @@ export default async function PipelinePage() {
                   <Card key={p.id}>
                     <div className="flex items-center justify-between gap-2">
                       <Badge tone="brand">{platformLabel[p.platform]}</Badge>
-                      <Badge tone={p.status === "published" ? "green" : p.status === "failed" ? "red" : "gray"}>{postStatusLabel[p.status]}</Badge>
+                      <Badge tone={p.status === "posted" ? "green" : p.status === "failed" ? "red" : "gray"}>{postStatusLabel[p.status]}</Badge>
                     </div>
                     <p className="mt-2 text-sm">{p.caption}</p>
-                    <p className="mt-1 text-xs text-slate-500">{p.scheduledAt ? `Geplant: ${formatDate(p.scheduledAt)}` : p.publishedAt ? `Gesendet: ${formatDate(p.publishedAt)}` : "Kein Termin"}</p>
+                    <p className="mt-1 text-xs text-slate-500">{p.scheduledAt ? `Geplant: ${formatDate(p.scheduledAt)}` : p.postedAt ? `Gesendet: ${formatDate(p.postedAt)}` : "Kein Termin"}</p>
                     {p.status === "in_review" && <div className="mt-3 flex gap-2"><Button disabled>Freigeben</Button><Button variant="secondary" disabled>Ablehnen</Button></div>}
                   </Card>
                 ))}

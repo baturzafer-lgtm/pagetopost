@@ -22,6 +22,8 @@ export const platformLabel = {
   instagram: "Instagram",
   facebook: "Facebook",
   tiktok: "TikTok",
+  youtube: "YouTube",
+  x: "X",
 } as const;
 
 export const postStatusLabel = {
@@ -29,6 +31,8 @@ export const postStatusLabel = {
   in_review: "In Freigabe",
   approved: "Freigegeben",
   scheduled: "Geplant",
-  published: "Veröffentlicht",
+  posting: "Wird gesendet",
+  posted: "Veröffentlicht",
   failed: "Fehlgeschlagen",
+  removed: "Gelöscht",
 } as const;

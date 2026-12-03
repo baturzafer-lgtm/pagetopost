@@ -198,3 +198,34 @@ export const usageEntries = sqliteTable(
   },
   (t) => [index("usage_ws_period_idx").on(t.workspaceId, t.scope, t.period)],
 );
+
+export const socialAccounts = sqliteTable(
+  "social_accounts",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    platform: text("platform", { enum: ["instagram", "facebook", "tiktok", "youtube", "x"] }).notNull(),
+    mode: text("mode", { enum: ["live", "sandbox"] }).notNull(),
+    handle: text("handle").notNull(),
+    /** Seiten-/Kanal-/Nutzer-ID bei der Plattform. */
+    externalId: text("external_id").notNull(),
+    /** AES-256-GCM-verschlüsseltes JSON (Access-/Refresh-Token), siehe src/server/crypto.ts. */
+    encryptedTokens: text("encrypted_tokens").notNull(),
+    status: text("status", { enum: ["connected", "expired"] }).notNull().default("connected"),
+    tokenExpiresAt: text("token_expires_at"),
+    connectedAt: text("connected_at").notNull(),
+  },
+  (t) => [uniqueIndex("social_ws_platform_idx").on(t.workspaceId, t.platform)],
+);
+
+/** Kurzlebige OAuth-States (CSRF-Schutz + PKCE-Verifier). Werden beim Abschluss gelöscht. */
+export const oauthStates = sqliteTable("oauth_states", {
+  state: text("state").primaryKey(),
+  workspaceId: text("workspace_id").notNull(),
+  userId: text("user_id").notNull(),
+  platform: text("platform").notNull(),
+  codeVerifier: text("code_verifier").notNull(),
+  expiresAt: text("expires_at").notNull(),
+});

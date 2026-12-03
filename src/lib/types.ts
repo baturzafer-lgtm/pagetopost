@@ -2,7 +2,7 @@ export type Id = string;
 export type ISODate = string;
 
 export type Role = "owner" | "admin" | "editor" | "viewer";
-export type SocialPlatform = "instagram" | "facebook" | "tiktok";
+export type SocialPlatform = "instagram" | "facebook" | "tiktok" | "youtube" | "x";
 export type AiProviderId = "openai" | "gemini" | "replicate";
 /** "sandbox" ist der Mock-Provider ohne Key. */
 export type GenerationProviderId = AiProviderId | "sandbox";
@@ -125,9 +125,15 @@ export interface SocialAccount {
   id: Id;
   workspaceId: Id;
   platform: SocialPlatform;
+  /** "sandbox" = Mock-Konto ohne echte Veröffentlichung. */
+  mode: "live" | "sandbox";
   handle: string;
-  status: "connected" | "expired" | "sandbox" | "disconnected";
+  status: "connected" | "expired";
+  tokenExpiresAt: ISODate | null;
+  connectedAt: ISODate;
 }
+
+export type PostStatus = "draft" | "in_review" | "approved" | "scheduled" | "posting" | "posted" | "failed" | "removed";
 
 export interface Post {
   id: Id;
@@ -135,14 +141,25 @@ export interface Post {
   suggestionId: Id | null;
   platform: SocialPlatform;
   caption: string;
+  mediaAssetId: Id | null;
   mediaKind: MediaKind;
-  status: "draft" | "in_review" | "approved" | "scheduled" | "published" | "failed";
+  status: PostStatus;
   scheduledAt: ISODate | null;
-  publishedAt: ISODate | null;
+  postedAt: ISODate | null;
+  externalId: string | null;
+  externalUrl: string | null;
+  /** Mock-Konto: nichts wurde wirklich veröffentlicht. */
+  sandbox: boolean;
+  errorMessage: string | null;
+  attempts: number;
+  retryAt: ISODate | null;
+  createdBy: Id;
+  approvedBy: Id | null;
+  createdAt: ISODate;
 }
 
 export interface SubscriptionPlan {
-  id: Id;
+  id: string;
   months: PlanMonths;
   label: string;
   pricePerMonthCents: number;

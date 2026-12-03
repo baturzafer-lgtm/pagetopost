@@ -148,3 +148,14 @@ export function listPremiumJournal(workspaceId: string, limit = 100): JournalEnt
 }
 
 export { getPremiumServices, premiumEnabled };
+
+export interface PremiumInfo {
+  enabled: boolean;
+  canOrder: boolean;
+  services: PremiumServiceInfo[];
+  budget: Budget;
+}
+
+export function getPremiumInfo(workspaceId: string, role: Role, now = new Date()): PremiumInfo {
+  return { enabled: premiumEnabled(), canOrder: canEditWorkspace(role), services: getPremiumServices(), budget: getBudget(workspaceId, "premium", now) };
+}

@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import { BudgetForm, KeyActions, KeyForm } from "@/components/ai-forms";
+import Link from "next/link";
+import { NoticeList, PriceTable } from "@/components/premium-ui";
+import { getPremiumServices } from "@/server/premium/catalog";
+import { premiumBudgetNotices } from "@/server/premium/logic";
 import { Badge, Card, PageHeader, Progress } from "@/components/ui";
 import { formatDate, formatEuro } from "@/lib/format";
 import { AI_PROVIDER_IDS, getAdapter } from "@/server/ai";
@@ -11,7 +15,7 @@ import { requireWorkspace } from "@/server/session";
 
 export const metadata: Metadata = { title: "KI-Keys & Budgets" };
 
-const scopeTitle = { generation: "Generierung (Bild, Video, Text)", ads: "Social Ads" } as const;
+const scopeTitle = { generation: "Generierung (Bild, Video, Text)", ads: "Social Ads", premium: "Premium (App-eigene KI-Leistungen)" } as const;
 const statusBadge = { untested: ["gray", "Noch nicht getestet"], valid: ["green", "Key funktioniert"], invalid: ["red", "Key abgelehnt"] } as const;
 
 export default async function KiKeysPage() {
@@ -74,6 +78,7 @@ export default async function KiKeysPage() {
                 {level === "stopped" && <Badge tone="red">Gestoppt</Badge>}
               </p>
               {b.reservedCents > 0 && <p className="mt-1 text-xs text-slate-500">Davon reserviert für laufende Jobs: {formatEuro(b.reservedCents)}</p>}
+              {b.scope === "premium" && <div className="mt-2"><NoticeList notices={premiumBudgetNotices(b)} /></div>}
               {b.scope === "ads" && <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Im MVP nur Datenmodell und Anzeige: Es werden keine Anzeigen geschaltet.</p>}
               <BudgetForm scope={b.scope} soft={b.softCapCents} hard={b.hardCapCents} canEdit={canEdit} />
             </Card>
@@ -82,9 +87,10 @@ export default async function KiKeysPage() {
       </div>
 
       <div className="mt-4">
-        <Card title="Premium: App-eigene KI-Modelle">
-          <p className="text-sm text-slate-600">Du brauchst keinen eigenen KI-Account? Mit Premium nutzt du unsere gehosteten Modelle für Text, Bild und Video, ohne Keys und mit gebündelter Abrechnung.</p>
-          <button type="button" disabled className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-slate-50 px-4 text-sm font-medium text-slate-500">Bald verfügbar</button>
+        <Card title="Premium: App-eigene KI-Leistungen">
+          <p className="mb-3 text-sm text-slate-600">Du brauchst keinen eigenen KI-Account? Premium erzeugt Bild und Video mit Ton über PageToPost. Das ist kostenpflichtig, läuft über das eigene Premium-Budget oben und startet nur nach deiner ausdrücklichen Bestätigung. Die Modelle sind in dieser Version ein Mock (Platzhalter).</p>
+          <PriceTable services={getPremiumServices()} />
+          <p className="mt-3 text-sm"><Link href="/billing#journal" className="font-medium text-brand-700 underline">Premium-Abrechnung ansehen</Link></p>
         </Card>
       </div>
     </>

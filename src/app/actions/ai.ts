@@ -33,7 +33,8 @@ export async function deleteKeyAction(provider: string): Promise<void> {
 
 export async function updateBudgetAction(_: KeyFormState, formData: FormData): Promise<KeyFormState> {
   const { workspace, role } = await requireWorkspace();
-  const scope = formData.get("scope") === "ads" ? "ads" : "generation";
+  const raw = formData.get("scope");
+  const scope = raw === "ads" ? "ads" : raw === "premium" ? "premium" : "generation";
   const soft = parseEuroToCents(String(formData.get("soft") ?? ""));
   const hard = parseEuroToCents(String(formData.get("hard") ?? ""));
   if (soft === null || hard === null) return { error: "Bitte gib gültige Euro-Beträge ein, z. B. 20 oder 12,50." };

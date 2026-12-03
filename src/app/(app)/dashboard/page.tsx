@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { NoticeList } from "@/components/premium-ui";
+import { premiumBudgetNotices } from "@/server/premium/logic";
 import { Badge, Card, PageHeader, Progress } from "@/components/ui";
 import { formatEuro, platformLabel, postStatusLabel } from "@/lib/format";
 import { getBudget } from "@/server/budget";
@@ -15,6 +17,7 @@ export default async function DashboardPage() {
   const { workspace } = await requireWorkspace();
   const gen = getBudget(workspace.id, "generation");
   const used = committedCents(gen);
+  const premiumNotices = premiumBudgetNotices(getBudget(workspace.id, "premium")).filter((n) => n.level !== "info");
   const posts = listPosts(workspace.id);
   const sources = listSources(workspace.id);
   const openSuggestions = listSuggestions(workspace.id).filter((s) => s.status === "open").length;
@@ -40,6 +43,7 @@ export default async function DashboardPage() {
           </Link>
         ))}
       </div>
+      {premiumNotices.length > 0 && <div className="mt-4"><NoticeList notices={premiumNotices} /><Link href="/billing#journal" className="mt-2 inline-block text-sm font-medium text-brand-700 underline">Zur Premium-Abrechnung</Link></div>}
       {sources.length === 0 && (
         <p className="mt-4 rounded-xl border border-dashed border-brand-500/40 bg-brand-50 px-4 py-3 text-sm text-brand-700">
           Noch keine Quelle. <Link href="/quellen" className="font-medium underline">Homepage importieren</Link>, um Vorschläge zu erhalten.

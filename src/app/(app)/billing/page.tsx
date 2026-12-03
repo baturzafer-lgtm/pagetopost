@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { checkoutAction, devActivateAction, devCancelAction, portalAction } from "@/app/actions/billing";
-import { Badge, Card, Notice, PageHeader } from "@/components/ui";
+import Link from "next/link";
+import { NoticeList, PriceTable } from "@/components/premium-ui";
+import { budgetLevel, committedCents } from "@/server/budget-logic";
+import { premiumBudgetNotices } from "@/server/premium/logic";
+import { getPremiumInfo, listPremiumJournal } from "@/server/premium/orders";
+import { Badge, Card, Notice, PageHeader, Progress } from "@/components/ui";
 import { formatDate, formatEuro } from "@/lib/format";
 import { billingConfig, getPlans } from "@/server/billing/plans";
 import { getAccess, getSubscription } from "@/server/billing/subscription";
@@ -9,6 +14,7 @@ import { requireWorkspace } from "@/server/session";
 
 export const metadata: Metadata = { title: "Abo & Billing" };
 
+const journalStatus = { ordered: ["Beauftragt", "gray"], running: ["Wird erzeugt", "amber"], delivered: ["Geliefert", "green"], failed: ["Fehlgeschlagen, nicht berechnet", "red"] } as const;
 const btn = "inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 text-sm font-medium";
 const primary = `${btn} bg-brand-600 text-white hover:bg-brand-700`;
 const secondary = `${btn} border border-slate-300 bg-white text-slate-800 hover:bg-slate-50`;
@@ -22,6 +28,10 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const cfg = billingConfig();
   const plans = getPlans();
   const current = sub?.planMonths ? plans.find((p) => p.months === sub.planMonths) : undefined;
+  const premium = getPremiumInfo(workspace.id, role);
+  const journal = listPremiumJournal(workspace.id);
+  const used = committedCents(premium.budget);
+  const level = budgetLevel(used, premium.budget);
   const tone = access.level === "readonly" ? "red" : access.warning ? "amber" : "green";
 
   return (
@@ -77,6 +87,45 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         {!cfg.stripeCheckout && !cfg.devMode && <Notice>Die Bezahlung ist auf diesem Server noch nicht eingerichtet. Bitte wende dich an den Betreiber.</Notice>}
         <Notice>Preise sind Platzhalter und per Konfiguration änderbar. Apple- und Google-In-App-Käufe für native Apps folgen später.</Notice>
       </div>
+
+      <section id="preise" className="mt-8 scroll-mt-20">
+        <Card title="Leistungen und Preise (Premium)">
+          <p className="mb-3 text-sm text-slate-600">Optional zum Abo: App-eigene KI-Leistungen. Du kannst weiterhin deine eigenen KI-Accounts nutzen, dann laufen die Kosten bei deinem Anbieter. Premium ist kostenpflichtig, wird nie automatisch gewählt und startet nur nach deiner ausdrücklichen Bestätigung. Die Modelle sind derzeit ein Mock (Platzhalter), Preise sind per Konfiguration änderbar.</p>
+          <PriceTable services={premium.services} />
+        </Card>
+      </section>
+
+      <section id="journal" className="mt-4 scroll-mt-20">
+        <Card title="Premium-Abrechnung (Journal)">
+          <div className="mb-3 space-y-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-1 text-sm">
+              <span><span className="text-xl font-semibold">{formatEuro(used)}</span> <span className="text-slate-500">von {premium.budget.hardCapCents > 0 ? formatEuro(premium.budget.hardCapCents) : "kein Limit festgelegt"} ({premium.budget.period})</span></span>
+              <Link href="/ki-keys" className="font-medium text-brand-700 underline">Premium-Limit ändern</Link>
+            </div>
+            {premium.budget.hardCapCents > 0 && <Progress value={used} max={premium.budget.hardCapCents} tone={level === "ok" ? "brand" : level === "soft" ? "amber" : "red"} />}
+            <NoticeList notices={premiumBudgetNotices(premium.budget)} />
+            <p className="text-xs text-slate-500">Das Premium-Budget ist getrennt vom Generierungs-Budget für eigene KI-Accounts. Berechnet wird nur, was geliefert wurde.</p>
+          </div>
+          {journal.length === 0 ? <p className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">Noch keine Premium-Leistungen beauftragt.</p> : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[34rem] text-left text-sm" data-testid="premium-journal">
+                <thead><tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500"><th className="py-2 pr-3 font-medium">Datum</th><th className="py-2 pr-3 font-medium">Leistung / Umfang</th><th className="py-2 pr-3 font-medium">Status</th><th className="py-2 pr-3 text-right font-medium">Preis</th><th className="py-2 text-right font-medium">Berechnet</th></tr></thead>
+                <tbody className="divide-y divide-slate-100">
+                  {journal.map((e) => (
+                    <tr key={e.id}>
+                      <td className="py-2 pr-3 whitespace-nowrap">{formatDate(e.date)}</td>
+                      <td className="py-2 pr-3"><span className="font-medium">{e.serviceLabel}</span><br /><span className="text-slate-600">{e.scope} · {e.model}</span></td>
+                      <td className="py-2 pr-3"><Badge tone={journalStatus[e.status][1]}>{journalStatus[e.status][0]}</Badge></td>
+                      <td className="py-2 pr-3 text-right whitespace-nowrap">{formatEuro(e.priceCents)}</td>
+                      <td className="py-2 text-right font-semibold whitespace-nowrap">{formatEuro(e.chargedCents)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+      </section>
     </>
   );
 }

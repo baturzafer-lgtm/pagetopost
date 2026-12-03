@@ -52,7 +52,7 @@ export function KeyActions({ provider }: { provider: string }) {
   );
 }
 
-export function BudgetForm({ scope, soft, hard, canEdit }: { scope: "generation" | "ads"; soft: number; hard: number; canEdit: boolean }) {
+export function BudgetForm({ scope, soft, hard, canEdit }: { scope: "generation" | "ads" | "premium"; soft: number; hard: number; canEdit: boolean }) {
   const [state, action, pending] = useActionState<KeyFormState, FormData>(updateBudgetAction, {});
   const euro = (c: number) => String(c / 100).replace(".", ",");
   if (!canEdit) return null;

@@ -1,36 +1,92 @@
 import type { Metadata } from "next";
-import { Badge, Card, Notice, PageHeader, Progress } from "@/components/ui";
-import { formatEuro } from "@/lib/format";
-import { budgetLevel, committedCents } from "@/server/budget-logic";
+import { BudgetForm, KeyActions, KeyForm } from "@/components/ai-forms";
+import { Badge, Card, PageHeader, Progress } from "@/components/ui";
+import { formatDate, formatEuro } from "@/lib/format";
+import { AI_PROVIDER_IDS, getAdapter } from "@/server/ai";
+import { listKeys } from "@/server/ai-keys";
 import { getBudgets } from "@/server/budget";
+import { budgetLevel, committedCents } from "@/server/budget-logic";
+import { canEditWorkspace } from "@/server/permissions";
 import { requireWorkspace } from "@/server/session";
 
 export const metadata: Metadata = { title: "KI-Keys & Budgets" };
 
-const scope = { generation: "Generierung (Bild, Video, Text)", ads: "Social Ads (nur Datenmodell/UI im MVP, kein Live-Ads)" } as const;
+const scopeTitle = { generation: "Generierung (Bild, Video, Text)", ads: "Social Ads" } as const;
+const statusBadge = { untested: ["gray", "Noch nicht getestet"], valid: ["green", "Key funktioniert"], invalid: ["red", "Key abgelehnt"] } as const;
 
 export default async function KiKeysPage() {
-  const { workspace } = await requireWorkspace();
+  const { workspace, role } = await requireWorkspace();
+  const canEdit = canEditWorkspace(role);
+  const keys = listKeys(workspace.id);
   const budgets = getBudgets(workspace.id);
+
   return (
     <>
-      <PageHeader title="KI-Keys & Budgets" description="Eigene API-Keys einbinden und Kosten begrenzen. Kosten laufen direkt bei deinem KI-Anbieter." />
-      <Card title="Budgets (Monat)">
-        <div className="space-y-5">
-          {budgets.map((b) => {
-            const used = committedCents(b);
-            const level = budgetLevel(used, b);
+      <PageHeader title="KI-Keys & Budgets" description="Eigene API-Keys einbinden und Kosten begrenzen. Die Kosten laufen direkt bei deinem KI-Anbieter, wir zeigen nur Schätzungen." />
+
+      <Card title="Deine KI-Keys">
+        <p className="mb-3 text-sm text-slate-600">Keys werden serverseitig verschlüsselt gespeichert und nie im Klartext angezeigt. Ohne Key läuft die Sandbox mit klar gekennzeichneten Platzhaltern.</p>
+        <ul className="divide-y divide-slate-100">
+          {AI_PROVIDER_IDS.map((id) => {
+            const adapter = getAdapter(id);
+            const key = keys.find((k) => k.provider === id);
+            const [tone, label] = key ? statusBadge[key.status] : (["gray", "Kein Key"] as const);
             return (
-              <div key={b.scope}>
-                <div className="flex flex-wrap justify-between gap-1 text-sm"><span className="font-medium">{scope[b.scope]}</span><span>{formatEuro(used)} / {formatEuro(b.hardCapCents)}</span></div>
-                <div className="mt-2"><Progress value={used} max={Math.max(b.hardCapCents, 1)} tone={level === "ok" ? "brand" : level === "soft" ? "amber" : "red"} /></div>
-                <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">Soft-Cap {formatEuro(b.softCapCents)} (Warnung) · Hard-Cap {formatEuro(b.hardCapCents)} (Stopp) {level !== "ok" && <Badge tone={level === "soft" ? "amber" : "red"}>{level === "soft" ? "Soft-Cap erreicht" : "Gestoppt"}</Badge>}</p>
-              </div>
+              <li key={id} className="py-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-medium">{adapter.label}</p>
+                    <p className="text-xs text-slate-500">
+                      {[adapter.models.text && `Text: ${adapter.models.text}`, adapter.models.image && `Bild: ${adapter.models.image}`, adapter.models.video && `Video: ${adapter.models.video}`].filter(Boolean).join(" · ")}
+                    </p>
+                  </div>
+                  <Badge tone={tone}>{label}</Badge>
+                </div>
+                {key && (
+                  <div className="mt-2 space-y-2 text-sm">
+                    <p>Gespeichert: <code className="rounded bg-slate-100 px-1.5 py-0.5">{key.maskedKey}</code></p>
+                    {key.lastTestedAt && <p className={key.status === "valid" ? "text-emerald-700" : "text-rose-700"}>{key.lastTestMessage} <span className="text-slate-500">({formatDate(key.lastTestedAt)})</span></p>}
+                    {canEdit && <KeyActions provider={id} />}
+                  </div>
+                )}
+                <KeyForm provider={id} label={adapter.label} hasKey={!!key} canEdit={canEdit} />
+              </li>
             );
           })}
-        </div>
+        </ul>
+        {!canEdit && <p className="mt-3 text-sm text-slate-500">Nur Inhaber:in und Admins können Keys und Budgets ändern.</p>}
       </Card>
-      <div className="mt-4"><Notice>KI-Keys und Jobs folgen in den nächsten Schritten.</Notice></div>
+
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {budgets.map((b) => {
+          const used = committedCents(b);
+          const level = budgetLevel(used, b);
+          return (
+            <Card key={b.scope} title={`Budget ${scopeTitle[b.scope]} (${b.period})`}>
+              <div className="flex flex-wrap items-baseline justify-between gap-1 text-sm">
+                <span className="text-xl font-semibold">{formatEuro(used)}</span>
+                <span className="text-slate-500">von {formatEuro(b.hardCapCents)}</span>
+              </div>
+              <div className="mt-2"><Progress value={used} max={Math.max(b.hardCapCents, 1)} tone={level === "ok" ? "brand" : level === "soft" ? "amber" : "red"} /></div>
+              <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                Soft-Cap {formatEuro(b.softCapCents)} (Warnung) · Hard-Cap {formatEuro(b.hardCapCents)} (Stopp)
+                {level === "soft" && <Badge tone="amber">Soft-Cap erreicht</Badge>}
+                {level === "stopped" && <Badge tone="red">Gestoppt</Badge>}
+              </p>
+              {b.reservedCents > 0 && <p className="mt-1 text-xs text-slate-500">Davon reserviert für laufende Jobs: {formatEuro(b.reservedCents)}</p>}
+              {b.scope === "ads" && <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Im MVP nur Datenmodell und Anzeige: Es werden keine Anzeigen geschaltet.</p>}
+              <BudgetForm scope={b.scope} soft={b.softCapCents} hard={b.hardCapCents} canEdit={canEdit} />
+            </Card>
+          );
+        })}
+      </div>
+
+      <div className="mt-4">
+        <Card title="Premium: App-eigene KI-Modelle">
+          <p className="text-sm text-slate-600">Du brauchst keinen eigenen KI-Account? Mit Premium nutzt du unsere gehosteten Modelle für Text, Bild und Video, ohne Keys und mit gebündelter Abrechnung.</p>
+          <button type="button" disabled className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-slate-50 px-4 text-sm font-medium text-slate-500">Bald verfügbar</button>
+        </Card>
+      </div>
     </>
   );
 }

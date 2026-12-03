@@ -6,7 +6,7 @@ type SchedulerState = { timer?: ReturnType<typeof setInterval>; running: boolean
 const g = globalThis as typeof globalThis & { __ptpScheduler?: SchedulerState };
 
 export interface SchedulerHooks {
-  guard?: (workspaceId: string) => boolean;
+  guard?: (workspaceId: string, now: Date) => boolean;
 }
 
 /** Prozess-interner Scheduler (wie die Jobs): ein Takt pro Prozess, Überlappungen werden übersprungen. */

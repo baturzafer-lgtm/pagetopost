@@ -4,6 +4,7 @@ import type { Asset, ContentSuggestion, GenerationJob, GenerationProviderId, Rol
 import { getAdapter, isAiProviderId, type AiProviderAdapter } from "./ai";
 import { getPlainKey } from "./ai-keys";
 import { getBudget, recordUsage } from "./budget";
+import { ensureAccess } from "./billing/subscription";
 import { checkSpend, describeDenied, type SpendDecision } from "./budget-logic";
 import { canEditContent } from "./permissions";
 import { getStorage } from "./storage";
@@ -83,6 +84,8 @@ export function startJob(
   now = new Date(),
 ): Result<StartJobResult> {
   if (!canEditContent(actor.role)) return fail("Dafür fehlen dir die Rechte.");
+  const access = ensureAccess(actor.workspaceId, now);
+  if (!access.ok) return access;
   const provider = input.provider;
   if (provider !== "sandbox" && !isAiProviderId(provider)) return fail("Unbekannter Anbieter.");
   if (input.kind !== "image" && input.kind !== "video") return fail("Bitte wähle Bild oder Video.");

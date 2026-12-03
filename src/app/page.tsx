@@ -1,6 +1,6 @@
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui";
-import { store } from "@/lib/store";
+import { getPlans } from "@/server/billing/plans";
 import { formatEuro } from "@/lib/format";
 
 const steps = [
@@ -17,8 +17,10 @@ const features = [
   ["Handy & PC", "Responsive Web-App, die sich wie eine App anfühlt."],
 ];
 
+export const dynamic = "force-dynamic";
+
 export default function Landing() {
-  const plans = store.listPlans();
+  const plans = getPlans();
   return (
     <div className="min-h-screen bg-white">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">

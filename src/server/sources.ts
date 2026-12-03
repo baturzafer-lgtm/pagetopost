@@ -1,5 +1,6 @@
 import { and, desc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
+import { ensureAccess } from "./billing/subscription";
 import type { ContentSuggestion, SiteSource, Workspace } from "@/lib/types";
 import { extractPage } from "./import/extract";
 import { fetchPublicHtml, ImportError, parseImportUrl } from "./import/ssrf";
@@ -104,6 +105,8 @@ async function runImport(workspace: Workspace, source: SourceRow): Promise<Impor
 }
 
 export async function importSource(workspace: Workspace, urlInput: string): Promise<Result<ImportOutcome>> {
+  const access = ensureAccess(workspace.id);
+  if (!access.ok) return access;
   let url: string;
   try {
     url = parseImportUrl(urlInput).toString();
@@ -123,6 +126,8 @@ export async function importSource(workspace: Workspace, urlInput: string): Prom
 }
 
 export async function reimportSource(workspace: Workspace, sourceId: string): Promise<Result<ImportOutcome>> {
+  const access = ensureAccess(workspace.id);
+  if (!access.ok) return access;
   const row = getSourceRow(workspace.id, sourceId);
   if (!row) return { ok: false, error: "Quelle nicht gefunden." };
   const outcome = await runImport(workspace, row);

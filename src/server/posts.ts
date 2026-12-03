@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, isNotNull, lte, or } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Post, PostStatus, Role, SocialPlatform } from "@/lib/types";
+import { ensureAccess, hasFullAccess } from "./billing/subscription";
 import { readAsset } from "./jobs";
 import { canEditContent, canEditWorkspace } from "./permissions";
 import { publicMediaUrl } from "./public-media";
@@ -67,6 +68,8 @@ export interface CreatePostInput {
 
 export function createPost(actor: Actor, input: CreatePostInput, now = new Date()): Result<Post> {
   if (!canEditContent(actor.role)) return fail("Du hast keine Berechtigung, Beiträge anzulegen.");
+  const access = ensureAccess(actor.workspaceId, now);
+  if (!access.ok) return access;
   const db = getDb();
   const caption = input.caption.trim();
   if (input.suggestionId) {
@@ -121,6 +124,8 @@ function approveRow(actor: Actor, row: Row): string | null {
 
 export function approvePost(actor: Actor, id: string): Result {
   if (!canEditWorkspace(actor.role)) return fail(NO_APPROVE);
+  const access = ensureAccess(actor.workspaceId);
+  if (!access.ok) return access;
   const row = load(actor.workspaceId, id);
   if (!row) return fail("Beitrag nicht gefunden.");
   if (!PRE_APPROVAL.includes(row.status)) return fail("Dieser Beitrag wartet nicht auf Freigabe.");
@@ -142,6 +147,8 @@ export function rejectPost(actor: Actor, id: string): Result {
 /** Plant einen Beitrag. Freigabe erfolgt implizit, wenn sie noch fehlt (der Planende ist Admin/Owner). */
 export function schedulePost(actor: Actor, id: string, when: Date, now = new Date()): Result {
   if (!canEditWorkspace(actor.role)) return fail(NO_APPROVE);
+  const access = ensureAccess(actor.workspaceId, now);
+  if (!access.ok) return access;
   const row = load(actor.workspaceId, id);
   if (!row) return fail("Beitrag nicht gefunden.");
   if (!["draft", "in_review", "approved", "scheduled"].includes(row.status)) return fail("Dieser Beitrag kann nicht geplant werden.");
@@ -181,6 +188,8 @@ function claim(id: string, from: PostStatus[], now: Date, resetAttempts = false)
 /** Sofort veröffentlichen: übernimmt den Beitrag; der eigentliche Versand läuft danach in `runPost`. */
 export function publishNow(actor: Actor, id: string, now = new Date()): Result {
   if (!canEditWorkspace(actor.role)) return fail(NO_APPROVE);
+  const access = ensureAccess(actor.workspaceId, now);
+  if (!access.ok) return access;
   const row = load(actor.workspaceId, id);
   if (!row) return fail("Beitrag nicht gefunden.");
   if (!["draft", "in_review", "approved", "scheduled"].includes(row.status)) return fail("Dieser Beitrag kann nicht veröffentlicht werden.");
@@ -195,6 +204,8 @@ export function publishNow(actor: Actor, id: string, now = new Date()): Result {
 /** Manueller neuer Versuch eines fehlgeschlagenen Beitrags. */
 export function retryPost(actor: Actor, id: string, now = new Date()): Result {
   if (!canEditWorkspace(actor.role)) return fail(NO_APPROVE);
+  const access = ensureAccess(actor.workspaceId, now);
+  if (!access.ok) return access;
   const row = load(actor.workspaceId, id);
   if (!row) return fail("Beitrag nicht gefunden.");
   if (row.status !== "failed") return fail("Nur fehlgeschlagene Beiträge können erneut versucht werden.");
@@ -303,7 +314,7 @@ export function listPostableAssets(workspaceId: string, limit = 50): PostableAss
  * Scheduler-Takt: fällige geplante Beiträge, Wiederholungen fehlgeschlagener Beiträge und verwaiste „posting“-Beiträge.
  * Gibt die Zahl der verarbeiteten Beiträge zurück.
  */
-export async function runDuePosts(opts: RunOptions & { guard?: (workspaceId: string) => boolean } = {}): Promise<number> {
+export async function runDuePosts(opts: RunOptions & { guard?: (workspaceId: string, now: Date) => boolean } = {}): Promise<number> {
   const clock = opts.now ?? (() => new Date());
   const db = getDb();
   const nowIso = clock().toISOString();
@@ -324,7 +335,7 @@ export async function runDuePosts(opts: RunOptions & { guard?: (workspaceId: str
 
   let count = 0;
   for (const p of due) {
-    if (opts.guard && !opts.guard(p.workspaceId)) {
+    if (!(opts.guard ?? hasFullAccess)(p.workspaceId, clock())) {
       if (p.status === "scheduled") {
         patch(p.id, { status: "failed", errorMessage: "Kein aktives Abo. Der geplante Beitrag wurde nicht gesendet.", retryAt: null }, clock());
         logEvent(p.id, "failed", "Nicht gesendet: kein aktives Abo", clock());

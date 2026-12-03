@@ -271,3 +271,26 @@ export const postEvents = sqliteTable(
   },
   (t) => [index("post_events_post_idx").on(t.postId, t.at)],
 );
+
+/** Abo je Workspace. Ohne Zeile gilt der Testzeitraum ab Anlage des Workspace. */
+export const subscriptions = sqliteTable("subscriptions", {
+  workspaceId: text("workspace_id")
+    .primaryKey()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  source: text("source", { enum: ["stripe", "dev"] }).notNull(),
+  status: text("status", { enum: ["active", "past_due", "canceled", "incomplete"] }).notNull(),
+  planMonths: integer("plan_months"),
+  currentPeriodEnd: text("current_period_end"),
+  cancelAtPeriodEnd: integer("cancel_at_period_end", { mode: "boolean" }).notNull().default(false),
+  stripeCustomerId: text("stripe_customer_id"),
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  lastEventAt: integer("last_event_at").notNull().default(0),
+  updatedAt: text("updated_at").notNull(),
+});
+
+/** Verarbeitete Stripe-Events (Idempotenz). */
+export const stripeEvents = sqliteTable("stripe_events", {
+  id: text("id").primaryKey(),
+  type: text("type").notNull(),
+  processedAt: text("processed_at").notNull(),
+});

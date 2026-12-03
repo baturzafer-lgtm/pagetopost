@@ -7,24 +7,39 @@ export type AiProvider = "openai" | "image-api" | "video-api";
 export type MediaKind = "text" | "image" | "video";
 export type PlanMonths = 1 | 3 | 6 | 12;
 
+export interface StyleCriteria {
+  /** "auto": die App entscheidet; "manual": die Angaben unten gelten. */
+  mode: "auto" | "manual";
+  tonality: string;
+  people: string;
+  rooms: string;
+}
+
 export interface Workspace {
   id: Id;
   name: string;
   ownerId: Id;
   createdAt: ISODate;
-  brandTone: string;
-  stylePreference: "manual" | "auto";
-  styleNotes: { people: string; rooms: string };
-  subscriptionPlanId: Id | null;
+  style: StyleCriteria;
 }
 
 export interface Member {
   id: Id;
   workspaceId: Id;
+  userId: Id;
   name: string;
   email: string;
   role: Role;
-  status: "active" | "invited";
+}
+
+export interface Invite {
+  id: Id;
+  workspaceId: Id;
+  email: string;
+  role: Exclude<Role, "owner">;
+  token: string;
+  createdAt: ISODate;
+  expiresAt: ISODate;
 }
 
 export interface SiteSource {
@@ -32,10 +47,15 @@ export interface SiteSource {
   workspaceId: Id;
   url: string;
   title: string;
+  description: string;
+  language: string;
+  textExcerpt: string;
+  headings: string[];
+  images: string[];
+  linksFound: number;
   status: "pending" | "crawling" | "ready" | "error";
+  errorMessage: string | null;
   lastCrawledAt: ISODate | null;
-  pagesFound: number;
-  imagesFound: number;
 }
 
 export interface ContentSuggestion {
@@ -46,6 +66,8 @@ export interface ContentSuggestion {
   title: string;
   body: string;
   status: "open" | "accepted" | "dismissed";
+  /** "rules" = regelbasierter Fallback, "llm" = per Kunden-Key (noch nicht umgesetzt). */
+  origin: "rules" | "llm";
 }
 
 export interface GenerationJob {

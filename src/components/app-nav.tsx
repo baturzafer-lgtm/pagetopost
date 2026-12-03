@@ -11,6 +11,7 @@ const items = [
   { href: "/quellen", label: "Quellen", icon: "🌐", primary: true },
   { href: "/vorschlaege", label: "Vorschläge", icon: "✨", primary: true },
   { href: "/pipeline", label: "Pipeline", icon: "📤", primary: true },
+  { href: "/medien", label: "Medien", icon: "🖼️" },
   { href: "/ki-keys", label: "KI & Budgets", icon: "🔑" },
   { href: "/social", label: "Social Accounts", icon: "🔗" },
   { href: "/billing", label: "Abo & Billing", icon: "💳" },

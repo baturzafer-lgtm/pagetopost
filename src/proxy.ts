@@ -14,5 +14,5 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/quellen/:path*", "/vorschlaege/:path*", "/ki-keys/:path*", "/pipeline/:path*", "/social/:path*", "/billing/:path*", "/team/:path*", "/settings/:path*", "/onboarding/:path*", "/einladung/:path*"],
+  matcher: ["/dashboard/:path*", "/quellen/:path*", "/vorschlaege/:path*", "/medien/:path*", "/ki-keys/:path*", "/pipeline/:path*", "/social/:path*", "/billing/:path*", "/team/:path*", "/settings/:path*", "/onboarding/:path*", "/einladung/:path*"],
 };

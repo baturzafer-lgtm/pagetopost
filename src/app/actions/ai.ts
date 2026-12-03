@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { deleteKey, saveKey, testStoredKey } from "@/server/ai-keys";
 import { setBudgetCaps } from "@/server/budget";
 import { parseEuroToCents } from "@/server/budget-logic";
+import { runJob, startJob } from "@/server/jobs";
 import { requireWorkspace } from "@/server/session";
 import type { FormState } from "./auth";
 
@@ -39,4 +41,25 @@ export async function updateBudgetAction(_: KeyFormState, formData: FormData): P
   if (!res.ok) return { error: res.error };
   revalidatePath("/", "layout");
   return { saved: true };
+}
+
+export type JobFormState = FormState & { started?: boolean; warning?: boolean };
+
+export async function startJobAction(_: JobFormState, formData: FormData): Promise<JobFormState> {
+  const { user, workspace, role } = await requireWorkspace();
+  const res = startJob(
+    { userId: user.id, role, workspaceId: workspace.id },
+    {
+      suggestionId: String(formData.get("suggestionId") ?? "") || null,
+      provider: String(formData.get("provider") ?? ""),
+      kind: String(formData.get("kind") ?? ""),
+    },
+  );
+  if (!res.ok) return { error: res.error };
+  const jobId = res.value.job.id;
+  after(() => runJob(jobId));
+  revalidatePath("/medien");
+  revalidatePath("/ki-keys");
+  revalidatePath("/dashboard");
+  return { started: true, warning: res.value.softCapWarning };
 }

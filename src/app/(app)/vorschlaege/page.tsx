@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { setSuggestionStatusAction } from "@/app/actions/content";
+import { JobForm } from "@/components/job-forms";
 import { Badge, Card, PageHeader } from "@/components/ui";
+import { listJobOptions } from "@/server/jobs";
 import { canEditContent, canEditWorkspace } from "@/server/permissions";
 import { requireWorkspace } from "@/server/session";
 import { listSources, listSuggestions } from "@/server/sources";
@@ -20,6 +22,7 @@ export default async function VorschlaegePage({ searchParams }: { searchParams: 
   const filter = art === "text" || art === "image" || art === "video" ? art : null;
   const items = filter ? all.filter((s) => s.kind === filter) : all;
   const editable = canEditContent(role);
+  const jobOptions = editable ? listJobOptions(workspace.id) : [];
   const source = listSources(workspace.id).find((s) => s.status === "ready");
   const style = source
     ? resolveStyle({ title: source.title, siteName: "", description: source.description, language: source.language, headings: source.headings, text: source.textExcerpt, images: source.images, linksFound: source.linksFound }, workspace.style)
@@ -65,6 +68,12 @@ export default async function VorschlaegePage({ searchParams }: { searchParams: 
                     <form action={setSuggestionStatusAction.bind(null, s.id, "open")}><button type="submit" className={`${btn} border border-slate-300 bg-white text-slate-800 hover:bg-slate-50`}>Wieder öffnen</button></form>
                   )}
                 </div>
+              )}
+              {editable && (
+                <details className="mt-3 border-t border-slate-100 pt-3">
+                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-brand-700">Medien erzeugen</summary>
+                  <div className="mt-2"><JobForm suggestionId={s.id} defaultKind={s.kind === "video" ? "video" : "image"} options={jobOptions} /></div>
+                </details>
               )}
             </Card>
           );

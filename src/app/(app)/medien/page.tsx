@@ -11,6 +11,8 @@ export const metadata: Metadata = { title: "Medien" };
 const status = { queued: ["Wartet", "gray"], running: ["Läuft", "amber"], done: ["Fertig", "green"], failed: ["Fehlgeschlagen", "red"] } as const;
 const providerLabel = { sandbox: "Sandbox", openai: "OpenAI", gemini: "Google", replicate: "Replicate" } as const;
 
+const postable = <T extends { kind: string }>(list: T[]) => list.find((a) => a.kind === "video") ?? list.find((a) => a.kind === "image");
+
 export default async function MedienPage() {
   const { workspace } = await requireWorkspace();
   const jobs = listJobs(workspace.id);
@@ -53,6 +55,7 @@ export default async function MedienPage() {
                       <audio key={a.id} controls className="w-full" src={`/api/assets/${a.id}`} />
                     ) : null,
                   )}
+                  {postable(j.assets) && <Link href={`/pipeline?medium=${postable(j.assets)!.id}`} className="inline-block text-sm font-medium text-brand-700 underline">Als Beitrag verwenden</Link>}
                   {sandbox && j.kind === "video" && <p className="text-xs text-slate-500">Sandbox: animiertes Platzhalterbild mit Testton, kein echtes Video.</p>}
                 </div>
               )}

@@ -229,3 +229,45 @@ export const oauthStates = sqliteTable("oauth_states", {
   codeVerifier: text("code_verifier").notNull(),
   expiresAt: text("expires_at").notNull(),
 });
+
+export const posts = sqliteTable(
+  "posts",
+  {
+    id: text("id").primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    suggestionId: text("suggestion_id").references(() => contentSuggestions.id, { onDelete: "set null" }),
+    platform: text("platform", { enum: ["instagram", "facebook", "tiktok", "youtube", "x"] }).notNull(),
+    caption: text("caption").notNull(),
+    mediaAssetId: text("media_asset_id").references(() => assets.id, { onDelete: "set null" }),
+    status: text("status", { enum: ["draft", "in_review", "approved", "scheduled", "posting", "posted", "failed", "removed"] }).notNull(),
+    scheduledAt: text("scheduled_at"),
+    postedAt: text("posted_at"),
+    externalId: text("external_id"),
+    externalUrl: text("external_url"),
+    sandbox: integer("sandbox", { mode: "boolean" }).notNull().default(false),
+    errorMessage: text("error_message"),
+    attempts: integer("attempts").notNull().default(0),
+    retryAt: text("retry_at"),
+    createdBy: text("created_by").notNull(),
+    approvedBy: text("approved_by"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (t) => [index("posts_ws_idx").on(t.workspaceId, t.createdAt), index("posts_due_idx").on(t.status, t.scheduledAt)],
+);
+
+export const postEvents = sqliteTable(
+  "post_events",
+  {
+    id: text("id").primaryKey(),
+    postId: text("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    at: text("at").notNull(),
+    kind: text("kind").notNull(),
+    message: text("message").notNull(),
+  },
+  (t) => [index("post_events_post_idx").on(t.postId, t.at)],
+);

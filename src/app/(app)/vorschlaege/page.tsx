@@ -71,6 +71,7 @@ export default async function VorschlaegePage({ searchParams }: { searchParams: 
                   )}
                 </div>
               )}
+              {editable && <p className="mt-3"><Link href={`/pipeline?vorschlag=${s.id}`} className="text-sm font-medium text-brand-700 underline">Als Beitrag verwenden</Link></p>}
               {editable && (
                 <details className="mt-3 border-t border-slate-100 pt-3">
                   <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-brand-700">Medien erzeugen</summary>

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, Card, PageHeader, Progress } from "@/components/ui";
-import { store } from "@/lib/store";
 import { formatEuro, platformLabel, postStatusLabel } from "@/lib/format";
 import { getBudget } from "@/server/budget";
 import { budgetLevel, committedCents } from "@/server/budget-logic";
+import { listPosts } from "@/server/posts";
 import { requireWorkspace } from "@/server/session";
+import { listAccounts } from "@/server/social";
 import { listSources, listSuggestions } from "@/server/sources";
 
 export const metadata: Metadata = { title: "Übersicht" };
@@ -14,11 +15,11 @@ export default async function DashboardPage() {
   const { workspace } = await requireWorkspace();
   const gen = getBudget(workspace.id, "generation");
   const used = committedCents(gen);
-  const posts = store.listPosts();
+  const posts = listPosts(workspace.id);
   const sources = listSources(workspace.id);
   const openSuggestions = listSuggestions(workspace.id).filter((s) => s.status === "open").length;
   const inReview = posts.filter((p) => p.status === "in_review").length;
-  const connected = store.listSocialAccounts().filter((a) => a.status === "connected").length;
+  const connected = listAccounts(workspace.id).filter((a) => a.status === "connected").length;
   const state = budgetLevel(used, gen);
 
   const stats = [
@@ -53,7 +54,8 @@ export default async function DashboardPage() {
           <div className="mt-2"><Progress value={used} max={Math.max(gen.hardCapCents, 1)} tone={state === "ok" ? "brand" : state === "soft" ? "amber" : "red"} /></div>
           <p className="mt-2 text-xs text-slate-500">Soft-Cap {formatEuro(gen.softCapCents)} · Hard-Cap stoppt neue Jobs.</p>
         </Card>
-        <Card title="Letzte Posts (Demo-Daten)">
+        <Card title="Letzte Beiträge">
+          {posts.length === 0 && <p className="text-sm text-slate-500">Noch keine Beiträge. <Link href="/pipeline" className="text-brand-700 underline">Zur Pipeline</Link></p>}
           <ul className="divide-y divide-slate-100">
             {posts.slice(0, 4).map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 py-2 text-sm">

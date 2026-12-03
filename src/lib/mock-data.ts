@@ -1,7 +1,4 @@
-import type { Post, SocialAccount, SubscriptionPlan } from "./types";
-
-export const socialAccounts: SocialAccount[] = [];
-export const posts: Post[] = [];
+import type { SubscriptionPlan } from "./types";
 
 export const plans: SubscriptionPlan[] = [
   { id: "plan_1", months: 1, label: "Monatlich", pricePerMonthCents: 2900, totalCents: 2900, highlights: ["Jederzeit kündbar", "Alle Kernfunktionen"] },

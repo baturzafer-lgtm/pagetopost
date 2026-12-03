@@ -11,7 +11,7 @@ export default async function SettingsPage() {
   const { workspace, role, user } = await requireWorkspace();
   return (
     <>
-      <PageHeader title="Einstellungen" description="Workspace und Stil-Vorgaben für Vorschläge." />
+      <PageHeader title="Einstellungen" description="Name und Schreibstil deines Unternehmens." />
       <Card className="mb-4">
         <p className="text-sm text-slate-600">Angemeldet als <strong>{user.name}</strong> ({user.email}) · Rolle: {roleLabel[role]}</p>
       </Card>

@@ -7,16 +7,16 @@ import { logoutAction } from "@/app/actions/auth";
 import { Logo } from "./logo";
 
 const items = [
-  { href: "/dashboard", label: "Übersicht", icon: "▦", primary: true },
-  { href: "/quellen", label: "Quellen", icon: "🌐", primary: true },
-  { href: "/vorschlaege", label: "Vorschläge", icon: "✨", primary: true },
-  { href: "/pipeline", label: "Pipeline", icon: "📤", primary: true },
-  { href: "/medien", label: "Medien", icon: "🖼️" },
-  { href: "/ki-keys", label: "KI & Budgets", icon: "🔑" },
-  { href: "/social", label: "Social Accounts", icon: "🔗" },
-  { href: "/billing", label: "Abo & Billing", icon: "💳" },
-  { href: "/team", label: "Team", icon: "👥" },
-  { href: "/settings", label: "Einstellungen", icon: "⚙️" },
+  { href: "/dashboard", label: "Start", short: "Start", icon: "▦", primary: true },
+  { href: "/quellen", label: "1 · Meine Website", short: "Website", icon: "🌐", primary: true },
+  { href: "/vorschlaege", label: "2 · Ideen", short: "Ideen", icon: "✨", primary: true },
+  { href: "/medien", label: "3 · Bilder & Videos", short: "Medien", icon: "🖼️", primary: true },
+  { href: "/pipeline", label: "4 · Freigeben & posten", short: "Posten", icon: "📤", primary: true },
+  { href: "/social", label: "Kanäle verbinden", short: "Kanäle", icon: "🔗" },
+  { href: "/ki-keys", label: "KI & Kosten", short: "KI", icon: "🔑" },
+  { href: "/billing", label: "Abo", short: "Abo", icon: "💳" },
+  { href: "/team", label: "Team", short: "Team", icon: "👥" },
+  { href: "/settings", label: "Einstellungen", short: "Einstellungen", icon: "⚙️" },
 ];
 
 function useActive() {
@@ -87,7 +87,7 @@ export function MobileNav({ workspaceName }: { workspaceName: string }) {
         </div>
       )}
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
         aria-label="Hauptnavigation mobil"
       >
         {items.filter((i) => i.primary).map((i) => (
@@ -98,7 +98,7 @@ export function MobileNav({ workspaceName }: { workspaceName: string }) {
             className={`flex min-h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${isActive(i.href) ? "text-brand-700" : "text-slate-500"}`}
           >
             <span aria-hidden className="text-lg leading-none">{i.icon}</span>
-            {i.label}
+            {i.short}
           </Link>
         ))}
         <button

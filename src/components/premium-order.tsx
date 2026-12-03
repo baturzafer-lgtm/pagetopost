@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { startPremiumAction, type PremiumFormState } from "@/app/actions/premium";
@@ -11,7 +12,7 @@ import { FormError } from "./auth-forms";
 import { NoticeList, PriceTable } from "./premium-ui";
 import { inputCls } from "./ui";
 
-const primary = "inline-flex min-h-11 items-center justify-center rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-60";
+const primary = "inline-flex min-h-12 items-center justify-center rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-60";
 const secondary = "inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50";
 
 export function PremiumPanel({ suggestionId, defaultKind, premium }: { suggestionId: string; defaultKind: "image" | "video"; premium: PremiumInfo }) {
@@ -20,6 +21,7 @@ export function PremiumPanel({ suggestionId, defaultKind, premium }: { suggestio
   const [serviceId, setServiceId] = useState(firstOf(defaultKind));
   const [quantity, setQuantity] = useState(1);
   const dialog = useRef<HTMLDialogElement>(null);
+  const router = useRouter();
 
   const service = premium.services.find((s) => s.id === serviceId)!;
   const qty = Math.min(quantity, service.maxQuantity);
@@ -29,8 +31,10 @@ export function PremiumPanel({ suggestionId, defaultKind, premium }: { suggestio
   const projected = projectedPremiumNotices(premium.budget, total);
 
   useEffect(() => {
-    if (state.started) dialog.current?.close();
-  }, [state.started]);
+    if (!state.started) return;
+    dialog.current?.close();
+    router.push("/medien");
+  }, [state.started, router]);
 
   return (
     <div className="space-y-3" data-testid="premium-panel">
@@ -41,7 +45,7 @@ export function PremiumPanel({ suggestionId, defaultKind, premium }: { suggestio
       </details>
 
       <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Leistung wählen</legend>
+        <legend className="text-sm font-semibold">Was möchtest du bestellen?</legend>
         {premium.services.map((s) => (
           <label key={s.id} className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border p-3 text-sm ${serviceId === s.id ? "border-amber-500 bg-amber-50" : "border-slate-200"}`}>
             <input type="radio" name="premium-service" value={s.id} checked={serviceId === s.id} onChange={() => { setServiceId(s.id); setQuantity(1); }} className="mt-1" />
@@ -62,7 +66,7 @@ export function PremiumPanel({ suggestionId, defaultKind, premium }: { suggestio
       {!premium.canOrder && <p role="status" className="rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-700">Kostenpflichtige Premium-Aufträge können nur Inhaber:in und Admins bestätigen.</p>}
       {state.started && (
         <p role="status" className="rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-          Premium-Auftrag ({formatEuro(state.totalCents ?? 0)}) gestartet. Abgerechnet wird erst bei Lieferung. <Link href="/medien" className="font-medium underline">Zu Medien</Link> · <Link href="/billing#journal" className="font-medium underline">Zum Journal</Link>
+          Premium-Auftrag ({formatEuro(state.totalCents ?? 0)}) gestartet. Berechnet wird erst, wenn es geliefert ist. <Link href="/medien" className="font-medium underline">Zu Medien</Link> · <Link href="/billing#journal" className="font-medium underline">Zum Journal</Link>
         </p>
       )}
       <button type="button" disabled={!premium.canOrder} onClick={() => dialog.current?.showModal()} className={primary}>Weiter zur Bestätigung</button>

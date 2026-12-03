@@ -40,13 +40,13 @@ export const OWN_ACCOUNTS_NOTICE: Notice = {
   id: "switch-to-own",
   level: "info",
   title: "Eigene KI-Accounts",
-  text: "Die Kosten laufen bei deinem KI-Anbieter und zählen gegen dein Generierungs-Budget.",
+  text: "Die Kosten laufen bei deinem KI-Anbieter und zählen gegen dein KI-Limit.",
 };
 
 /** Hinweise zum Premium-Budget des laufenden Monats (Schwellen 80 % und 100 %). */
 export function premiumBudgetNotices(b: BudgetUsage): Notice[] {
   if (b.hardCapCents === 0) {
-    return [{ id: "premium-no-limit", level: "info", title: "Noch kein Premium-Limit", text: "Premium ist erst nutzbar, wenn Inhaber:in oder Admins unter „KI & Budgets“ ein monatliches Premium-Limit festlegen." }];
+    return [{ id: "premium-no-limit", level: "info", title: "Noch kein Premium-Limit", text: "Premium ist erst nutzbar, wenn Inhaber:in oder Admins unter „KI & Kosten“ ein monatliches Premium-Limit festlegen." }];
   }
   const used = committedCents(b);
   const pct = percentOf(used, b.hardCapCents);
@@ -82,16 +82,16 @@ export function projectedPremiumNotices(b: BudgetUsage, totalCents: number): Not
  */
 export function ownFallbackNotice(input: { hasRealKey: boolean; blocked: string | null; softCapReached: boolean; failed?: boolean }): Notice | null {
   if (input.blocked) {
-    return { id: "own-blocked", level: "warning", title: "Dein Generierungs-Budget ist erreicht", text: `${input.blocked} Alternativ kannst du Premium nutzen. Das ist kostenpflichtig, läuft über ein eigenes Budget und startet nur nach deiner ausdrücklichen Bestätigung.` };
+    return { id: "own-blocked", level: "warning", title: "Dein KI-Limit ist erreicht", text: `${input.blocked} Alternativ kannst du Premium nutzen. Das ist kostenpflichtig, läuft über ein eigenes Budget und startet nur nach deiner ausdrücklichen Bestätigung.` };
   }
   if (input.failed) {
     return { id: "own-failed", level: "warning", title: "Der Auftrag mit deinem KI-Account ist fehlgeschlagen", text: "Du kannst es erneut versuchen oder Premium wählen. Premium ist kostenpflichtig und startet nur nach deiner ausdrücklichen Bestätigung; es gibt keinen automatischen Wechsel." };
   }
   if (!input.hasRealKey) {
-    return { id: "own-missing", level: "info", title: "Kein eigener KI-Key hinterlegt", text: "Ohne Key steht nur die kostenlose Sandbox (Platzhalter) bereit. Hinterlege einen Key unter „KI & Budgets“ oder nutze Premium (kostenpflichtig, mit ausdrücklicher Bestätigung)." };
+    return { id: "own-missing", level: "info", title: "Kein eigener KI-Key hinterlegt", text: "Ohne Key gibt es nur Test-Bilder (Mock). Hinterlege einen Key unter „KI & Kosten“ oder nutze Premium (kostenpflichtig, mit ausdrücklicher Bestätigung)." };
   }
   if (input.softCapReached) {
-    return { id: "own-soft", level: "info", title: "Soft-Cap deines Generierungs-Budgets erreicht", text: "Aufträge mit deinen Keys laufen noch bis zum Hard-Cap. Premium wäre eine kostenpflichtige Alternative mit eigenem Budget." };
+    return { id: "own-soft", level: "info", title: "Warnlimit deines KI-Limits erreicht", text: "Aufträge mit deinen Keys laufen noch bis zum Stopp-Limit. Premium wäre eine kostenpflichtige Alternative mit eigenem Budget." };
   }
   return null;
 }

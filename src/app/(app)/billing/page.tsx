@@ -104,7 +104,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             </div>
             {premium.budget.hardCapCents > 0 && <Progress value={used} max={premium.budget.hardCapCents} tone={level === "ok" ? "brand" : level === "soft" ? "amber" : "red"} />}
             <NoticeList notices={premiumBudgetNotices(premium.budget)} />
-            <p className="text-xs text-slate-500">Das Premium-Budget ist getrennt vom Generierungs-Budget für eigene KI-Accounts. Berechnet wird nur, was geliefert wurde.</p>
+            <p className="text-xs text-slate-500">Das Premium-Limit ist getrennt vom KI-Limit für dein eigenes KI-Konto. Berechnet wird nur, was geliefert wurde.</p>
           </div>
           {journal.length === 0 ? <p className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-sm text-slate-500">Noch keine Premium-Leistungen beauftragt.</p> : (
             <div className="overflow-x-auto">

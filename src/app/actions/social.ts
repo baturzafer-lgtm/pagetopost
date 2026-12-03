@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireWorkspace } from "@/server/session";
-import { beginConnect, connectSandbox, disconnect } from "@/server/social";
-import { isSocialPlatform } from "@/server/social/index";
+import { beginConnect, connectSandbox, disconnect, listAccounts } from "@/server/social";
+import { isSocialPlatform, PLATFORMS } from "@/server/social/index";
 
 const back = (params: Record<string, string>) => `/social?${new URLSearchParams(params).toString()}`;
 
@@ -29,4 +29,15 @@ export async function disconnectSocialAction(platform: string): Promise<void> {
   if (!isSocialPlatform(platform)) return;
   disconnect(role, workspace.id, platform);
   revalidatePath("/social");
+}
+
+export async function connectAllMocksAction(): Promise<void> {
+  const { workspace, role } = await requireWorkspace();
+  const have = new Set(listAccounts(workspace.id).map((a) => a.platform));
+  for (const platform of PLATFORMS.filter((p) => !have.has(p))) {
+    const res = connectSandbox(role, workspace.id, platform);
+    if (!res.ok) redirect(back({ fehler: res.error }));
+  }
+  revalidatePath("/social");
+  redirect(back({ verbunden: "Alle Test-Kanäle" }));
 }

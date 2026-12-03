@@ -152,7 +152,7 @@ export async function runJob(jobId: string, adapterOverride?: AiProviderAdapter)
     } else {
       const adapter = adapterOverride ?? getAdapter(claimed.provider);
       const key = claimed.provider === "sandbox" ? "" : getPlainKey(claimed.workspaceId, claimed.provider);
-      if (key === null) return finishFailed("Der KI-Key ist nicht mehr verfügbar. Bitte unter „KI & Budgets“ neu hinterlegen.");
+      if (key === null) return finishFailed("Der KI-Key ist nicht mehr verfügbar. Bitte unter „KI & Kosten“ neu hinterlegen.");
       result = claimed.kind === "image" ? await adapter.generateImage!(key, claimed.prompt) : await adapter.generateVideo!(key, claimed.prompt);
     }
 

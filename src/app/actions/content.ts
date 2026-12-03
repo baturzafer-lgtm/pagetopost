@@ -7,6 +7,7 @@ import { canEditContent, canEditWorkspace } from "@/server/permissions";
 import { requireUser, requireWorkspace } from "@/server/session";
 import { deleteSource, importSource, reimportSource, setSuggestionStatus } from "@/server/sources";
 import { createWorkspace, updateWorkspace } from "@/server/workspaces";
+import { nameFromUrl } from "@/lib/format";
 import type { StyleCriteria } from "@/lib/types";
 import type { FormState } from "./auth";
 
@@ -21,9 +22,9 @@ const styleFrom = (fd: FormData): StyleCriteria => ({
 
 export async function onboardingAction(_: FormState, formData: FormData): Promise<FormState> {
   const user = await requireUser();
-  const parsed = z.object({ workspaceName: z.string().trim().min(2, "Bitte gib dem Workspace einen Namen."), url: z.string().trim().min(1, "Bitte gib die Adresse deiner Homepage ein.") }).safeParse(Object.fromEntries(formData));
+  const parsed = z.object({ workspaceName: z.string().trim().max(80, "Der Name ist zu lang."), url: z.string().trim().min(1, "Bitte gib die Adresse deiner Website ein.") }).safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const created = createWorkspace(user.id, parsed.data.workspaceName, styleFrom(formData));
+  const created = createWorkspace(user.id, parsed.data.workspaceName || nameFromUrl(parsed.data.url), styleFrom(formData));
   if (!created.ok) return { error: created.error };
   const imported = await importSource(created.value, parsed.data.url);
   // Der Workspace bleibt bestehen; ein fehlgeschlagener Import wird auf der Quellen-Seite angezeigt.

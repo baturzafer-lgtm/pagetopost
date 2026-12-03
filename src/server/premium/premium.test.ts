@@ -165,7 +165,7 @@ describe("Premium-Budget getrennt vom Generierungs-Budget", () => {
     setLimit(2000, 3000);
     setBudgetCaps("owner", owner.workspaceId, "generation", 0, 1);
     const r = startJob(owner, { suggestionId: null, provider: "sandbox", kind: "image", prompt: "x" });
-    expect(r).toMatchObject({ ok: false, error: expect.stringContaining("Hard-Cap") });
+    expect(r).toMatchObject({ ok: false, error: expect.stringContaining("Stopp-Limit") });
     expect(counts()).toEqual({ jobs: 0, orders: 0 });
     expect(getBudget(owner.workspaceId, "premium")).toMatchObject({ spentCents: 0, reservedCents: 0 });
   });

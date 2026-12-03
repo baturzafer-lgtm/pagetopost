@@ -75,7 +75,7 @@ describe("Jobs", () => {
     expect(start("video").ok).toBe(true);
     const second = start("video");
     expect(second.ok).toBe(false);
-    expect(!second.ok && second.error).toMatch(/Hard-Cap/);
+    expect(!second.ok && second.error).toMatch(/Stopp-Limit/);
     expect(start("image").ok).toBe(true);
   });
 
@@ -114,7 +114,7 @@ describe("Jobs", () => {
     expect(opts.map((o) => o.provider)).toEqual(["sandbox", "openai"]);
     expect(opts[1].kinds.video?.cents).toBe(40);
     setBudgetCaps("owner", actor.workspaceId, "generation", 10, 30);
-    expect(listJobOptions(actor.workspaceId)[1].kinds.video?.blocked).toMatch(/Hard-Cap/);
+    expect(listJobOptions(actor.workspaceId)[1].kinds.video?.blocked).toMatch(/Stopp-Limit/);
     expect(listJobOptions(actor.workspaceId)[1].kinds.image?.blocked).toBeNull();
   });
 });

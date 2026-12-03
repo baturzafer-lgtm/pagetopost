@@ -13,9 +13,9 @@ import { budgetLevel, committedCents } from "@/server/budget-logic";
 import { canEditWorkspace } from "@/server/permissions";
 import { requireWorkspace } from "@/server/session";
 
-export const metadata: Metadata = { title: "KI-Keys & Budgets" };
+export const metadata: Metadata = { title: "KI & Kosten" };
 
-const scopeTitle = { generation: "Generierung (Bild, Video, Text)", ads: "Social Ads", premium: "Premium (App-eigene KI-Leistungen)" } as const;
+const scopeTitle = { generation: "Bilder, Videos und Texte mit deinem KI-Konto", ads: "Werbeanzeigen", premium: "Premium (PageToPost-KI)" } as const;
 const statusBadge = { untested: ["gray", "Noch nicht getestet"], valid: ["green", "Key funktioniert"], invalid: ["red", "Key abgelehnt"] } as const;
 
 export default async function KiKeysPage() {
@@ -26,10 +26,10 @@ export default async function KiKeysPage() {
 
   return (
     <>
-      <PageHeader title="KI-Keys & Budgets" description="Eigene API-Keys einbinden und Kosten begrenzen. Die Kosten laufen direkt bei deinem KI-Anbieter, wir zeigen nur Schätzungen." />
+      <PageHeader title="KI & Kosten" description="Hier legst du fest, womit Bilder und Videos entstehen und wie viel sie höchstens kosten dürfen. Zum Ausprobieren musst du hier nichts tun." />
 
-      <Card title="Deine KI-Keys">
-        <p className="mb-3 text-sm text-slate-600">Keys werden serverseitig verschlüsselt gespeichert und nie im Klartext angezeigt. Ohne Key läuft die Sandbox mit klar gekennzeichneten Platzhaltern.</p>
+      <Card title="Dein KI-Konto (freiwillig)">
+        <p className="mb-3 text-sm text-slate-600">Ohne Key bekommst du Test-Bilder (Mock). Mit deinem eigenen KI-Key entstehen echte Bilder und Videos, die Kosten laufen bei deinem Anbieter. Der Key wird verschlüsselt gespeichert und nie angezeigt.</p>
         <ul className="divide-y divide-slate-100">
           {AI_PROVIDER_IDS.map((id) => {
             const adapter = getAdapter(id);
@@ -58,7 +58,7 @@ export default async function KiKeysPage() {
             );
           })}
         </ul>
-        {!canEdit && <p className="mt-3 text-sm text-slate-500">Nur Inhaber:in und Admins können Keys und Budgets ändern.</p>}
+        {!canEdit && <p className="mt-3 text-sm text-slate-500">Nur Inhaber:in und Admins können das ändern.</p>}
       </Card>
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -66,20 +66,20 @@ export default async function KiKeysPage() {
           const used = committedCents(b);
           const level = budgetLevel(used, b);
           return (
-            <Card key={b.scope} title={`Budget ${scopeTitle[b.scope]} (${b.period})`}>
+            <Card key={b.scope} title={`Monatslimit: ${scopeTitle[b.scope]} (${b.period})`}>
               <div className="flex flex-wrap items-baseline justify-between gap-1 text-sm">
                 <span className="text-xl font-semibold">{formatEuro(used)}</span>
                 <span className="text-slate-500">von {formatEuro(b.hardCapCents)}</span>
               </div>
               <div className="mt-2"><Progress value={used} max={Math.max(b.hardCapCents, 1)} tone={level === "ok" ? "brand" : level === "soft" ? "amber" : "red"} /></div>
               <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                Soft-Cap {formatEuro(b.softCapCents)} (Warnung) · Hard-Cap {formatEuro(b.hardCapCents)} (Stopp)
-                {level === "soft" && <Badge tone="amber">Soft-Cap erreicht</Badge>}
+                Warnung ab {formatEuro(b.softCapCents)} · Stopp bei {formatEuro(b.hardCapCents)}
+                {level === "soft" && <Badge tone="amber">Warnlimit erreicht</Badge>}
                 {level === "stopped" && <Badge tone="red">Gestoppt</Badge>}
               </p>
-              {b.reservedCents > 0 && <p className="mt-1 text-xs text-slate-500">Davon reserviert für laufende Jobs: {formatEuro(b.reservedCents)}</p>}
+              {b.reservedCents > 0 && <p className="mt-1 text-xs text-slate-500">Davon reserviert für laufende Aufträge: {formatEuro(b.reservedCents)}</p>}
               {b.scope === "premium" && <div className="mt-2"><NoticeList notices={premiumBudgetNotices(b)} /></div>}
-              {b.scope === "ads" && <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Im MVP nur Datenmodell und Anzeige: Es werden keine Anzeigen geschaltet.</p>}
+              {b.scope === "ads" && <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Noch nicht aktiv: Es werden keine Anzeigen geschaltet.</p>}
               <BudgetForm scope={b.scope} soft={b.softCapCents} hard={b.hardCapCents} canEdit={canEdit} />
             </Card>
           );

@@ -33,7 +33,7 @@ export default async function InvitePage({ params, searchParams }: { params: Pro
             <>
               <h1 className="text-xl font-semibold">Einladung ungültig</h1>
               <p className="mt-1 text-sm text-slate-600">Der Link ist abgelaufen oder wurde bereits verwendet. Bitte lass dir eine neue Einladung schicken.</p>
-              <Link href="/onboarding" className="mt-4 inline-block text-sm font-medium text-brand-700 hover:underline">Eigenen Workspace anlegen</Link>
+              <Link href="/onboarding" className="mt-4 inline-block text-sm font-medium text-brand-700 hover:underline">Eigenes Konto für dein Unternehmen anlegen</Link>
             </>
           )}
         </div>

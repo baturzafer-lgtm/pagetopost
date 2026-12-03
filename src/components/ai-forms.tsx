@@ -60,10 +60,10 @@ export function BudgetForm({ scope, soft, hard, canEdit }: { scope: "generation"
     <form action={action} className="mt-3 space-y-2">
       <input type="hidden" name="scope" value={scope} />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label className="block text-xs font-medium text-slate-600">Soft-Cap (Warnung, €)
+        <label className="block text-xs font-medium text-slate-600">Warnen ab (€)
           <input name="soft" inputMode="decimal" defaultValue={euro(soft)} required className={`${inputCls} mt-1`} />
         </label>
-        <label className="block text-xs font-medium text-slate-600">Hard-Cap (Stopp, €)
+        <label className="block text-xs font-medium text-slate-600">Stoppen bei (€)
           <input name="hard" inputMode="decimal" defaultValue={euro(hard)} required className={`${inputCls} mt-1`} />
         </label>
       </div>

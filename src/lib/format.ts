@@ -53,3 +53,9 @@ export function parseViennaLocal(value: string): Date | null {
   const date = new Date(wall - offset(first));
   return Number.isNaN(date.getTime()) ? null : date;
 }
+
+/** Ohne eigenen Namen heißt das Unternehmen wie die Website-Adresse, z. B. „cafe-sonnenschein.at“. */
+export function nameFromUrl(url: string): string {
+  const host = url.replace(/^[a-z]+:\/\//i, "").split(/[/?#]/)[0].replace(/^www\./i, "").replace(/:\d+$/, "");
+  return host.length >= 2 ? host.slice(0, 80) : "Mein Unternehmen";
+}

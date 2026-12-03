@@ -42,6 +42,15 @@ export async function postOpAction(formData: FormData): Promise<void> {
       if (!r.ok) error = r.error; else note = "Geplant.";
       break;
     }
+    case "approve_publish": {
+      const a = approvePost(actor, id);
+      if (!a.ok) { error = a.error; break; }
+      const r = publishNow(actor, id);
+      if (!r.ok) { error = `Freigegeben, aber noch nicht gesendet: ${r.error}`; break; }
+      after(() => runPost(id));
+      note = "Freigegeben. Wird gesendet…";
+      break;
+    }
     case "publish": case "retry": {
       const r = op === "publish" ? publishNow(actor, id) : retryPost(actor, id);
       if (!r.ok) { error = r.error; break; }

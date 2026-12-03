@@ -1,20 +1,21 @@
 import { Logo } from "@/components/logo";
+import Link from "next/link";
 import { Button } from "@/components/ui";
 import { getPlans } from "@/server/billing/plans";
 import { formatEuro } from "@/lib/format";
 
 const steps = [
-  { n: "1", title: "Homepage eingeben", text: "Wir lesen Texte, Meta-Daten und Bilder deiner öffentlichen Seite aus." },
-  { n: "2", title: "Vorschläge erhalten", text: "Post-Texte, Bild- und Videoideen – im Stil deiner Marke oder nach Auto-Vorschlag." },
-  { n: "3", title: "Mit eigener KI erzeugen", text: "Bilder und Videos mit Ton entstehen über deine eigenen API-Keys, mit Budget-Limit." },
-  { n: "4", title: "Freigeben & posten", text: "Entwurf prüfen, freigeben, sofort oder geplant auf Instagram, Facebook und TikTok posten." },
+  { n: "1", title: "Website eingeben", text: "Du gibst die Adresse ein. Wir lesen die Seite." },
+  { n: "2", title: "Idee wählen", text: "Du bekommst fertige Ideen für Beiträge." },
+  { n: "3", title: "Bild oder Video", text: "Per Klick entsteht dazu ein Bild oder Video mit Ton." },
+  { n: "4", title: "Freigeben und posten", text: "Du prüfst alles. Danach posten wir für dich." },
 ];
 
 const features = [
-  ["Eigene KI-Keys", "Du zahlst KI-Kosten direkt bei deinem Anbieter – wir verdienen nur am Abo."],
-  ["Budget-Schutz", "Soft-Cap warnt, Hard-Cap stoppt Generierung automatisch."],
-  ["Team & Rollen", "Inhaber:in, Admins und Redaktion arbeiten gemeinsam im Workspace."],
-  ["Handy & PC", "Responsive Web-App, die sich wie eine App anfühlt."],
+  ["Nichts ohne dein Ja", "Es wird nur gepostet, was du freigibst."],
+  ["Kosten im Griff", "Du legst ein Limit fest. Ist es erreicht, stoppen wir."],
+  ["Mit deinem Team", "Lade Kolleginnen und Kollegen ein. Du bestimmst, wer was darf."],
+  ["Auf Handy und PC", "Funktioniert im Browser, ohne Installation."],
 ];
 
 export const dynamic = "force-dynamic";
@@ -27,30 +28,27 @@ export default function Landing() {
         <Logo className="text-lg" />
         <nav className="flex items-center gap-2">
           <Button href="/login" variant="secondary">Anmelden</Button>
-          <span className="hidden sm:inline-flex"><Button href="/registrieren">Kostenlos starten</Button></span>
+          <span className="hidden sm:inline-flex"><Button href="/registrieren">Ausprobieren</Button></span>
         </nav>
       </header>
 
       <section className="bg-gradient-to-b from-brand-50 to-white">
-        <div className="mx-auto max-w-4xl px-4 py-16 text-center sm:px-6 sm:py-24">
-          <p className="mb-4 inline-block rounded-full bg-white px-3 py-1 text-xs font-medium text-brand-700 shadow-sm">
-            Von der Homepage zum fertigen Social-Post
-          </p>
-          <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-6xl">
-            Aus deiner Seite werden <span className="bg-gradient-to-r from-brand-600 to-accent bg-clip-text text-transparent">Posts</span>.
+        <div className="mx-auto max-w-3xl px-4 py-14 text-center sm:px-6 sm:py-20">
+          <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+            Aus deiner Website werden <span className="bg-gradient-to-r from-brand-600 to-accent bg-clip-text text-transparent">Beiträge</span>.
           </h1>
-          <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-600">
-            PageToPost liest deine Homepage, schlägt passende Inhalte vor, erzeugt Bilder und Videos mit deiner eigenen KI und postet nach deiner Freigabe automatisch.
+          <p className="mx-auto mt-4 max-w-xl text-lg text-slate-600">
+            Du gibst deine Website ein. Wir machen Ideen, Bilder und Videos daraus. Du gibst frei, wir posten.
           </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button href="/registrieren">Homepage-URL eingeben</Button>
-            <Button href="/login" variant="secondary">Anmelden</Button>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3">
+            <Link href="/registrieren" className="inline-flex min-h-14 w-full items-center justify-center rounded-2xl bg-brand-600 px-8 text-lg font-semibold text-white shadow-sm hover:bg-brand-700 sm:w-auto">Jetzt kostenlos ausprobieren</Link>
+            <Link href="/login" className="text-sm text-slate-600 underline">Ich habe schon ein Konto</Link>
           </div>
         </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <h2 className="text-center text-2xl font-semibold">So funktioniert PageToPost</h2>
+        <h2 className="text-center text-2xl font-semibold">So einfach geht es</h2>
         <ol className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((s) => (
             <li key={s.n} className="rounded-2xl border border-slate-200 p-5">
@@ -74,8 +72,8 @@ export default function Landing() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <h2 className="text-center text-2xl font-semibold">Ein Abo, klare Laufzeiten</h2>
-        <p className="mt-2 text-center text-sm text-slate-600">Platzhalterpreise – KI-Kosten zahlst du direkt bei deinem KI-Anbieter.</p>
+        <h2 className="text-center text-2xl font-semibold">Ein Abo, du wählst die Laufzeit</h2>
+        <p className="mt-2 text-center text-sm text-slate-600">Zum Ausprobieren ist der Start kostenlos. Preise sind noch Platzhalter.</p>
         <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {plans.map((p) => (
             <div key={p.id} className={`rounded-2xl border p-5 ${p.recommended ? "border-brand-500 ring-2 ring-brand-500/20" : "border-slate-200"}`}>
@@ -88,7 +86,7 @@ export default function Landing() {
       </section>
 
       <footer className="border-t border-slate-200 px-4 py-8 text-center text-sm text-slate-500">
-        © 2026 PageToPost · Von der Homepage zum Post
+        © 2026 PageToPost
       </footer>
     </div>
   );

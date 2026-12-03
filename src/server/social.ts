@@ -99,7 +99,7 @@ export async function loadPublishTarget(workspaceId: string, platform: SocialPla
   const db = getDb();
   const row = db.select().from(socialAccounts).where(and(eq(socialAccounts.workspaceId, workspaceId), eq(socialAccounts.platform, platform))).get();
   if (!row) return fail(`${PLATFORM_LABEL[platform]} ist nicht verbunden.`);
-  if (row.status === "expired") return fail(`Die Verbindung zu ${PLATFORM_LABEL[platform]} ist abgelaufen. Bitte unter „Social Accounts“ neu verbinden.`);
+  if (row.status === "expired") return fail(`Die Verbindung zu ${PLATFORM_LABEL[platform]} ist abgelaufen. Bitte unter „Kanäle verbinden“ neu verbinden.`);
   const sandbox = row.mode === "sandbox";
   const adapter = adapterOverride ?? (sandbox ? sandboxSocialAdapter(platform) : getSocialAdapter(platform));
   let tokens: SocialTokens;

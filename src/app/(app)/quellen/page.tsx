@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { deleteSourceAction, reimportSourceAction } from "@/app/actions/content";
 import { ImportForm } from "@/components/forms";
+import Link from "next/link";
+import { StepHint } from "@/components/steps";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { canEditContent } from "@/server/permissions";
 import { requireWorkspace } from "@/server/session";
 import { listSources, listSuggestions } from "@/server/sources";
 
-export const metadata: Metadata = { title: "Quellen" };
+export const metadata: Metadata = { title: "Meine Website" };
 
 const status = { pending: ["Wartet", "gray"], crawling: ["Wird gelesen…", "amber"], ready: ["Bereit", "green"], error: ["Fehler", "red"] } as const;
 const smallBtn = "inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800 hover:bg-slate-50";
@@ -19,9 +21,10 @@ export default async function QuellenPage() {
   const editable = canEditContent(role);
   return (
     <>
-      <PageHeader title="Quellen" description="Homepages, aus denen PageToPost Inhalte für deine Posts liest. Es werden nur öffentliche http/https-Seiten abgerufen." />
+      <PageHeader title="Meine Website" description="Wir lesen die Seite und machen daraus Ideen. Du kannst auch die Websites deiner Kunden hinzufügen." />
+      <StepHint step={1} text="Gib die Adresse deiner Website ein und tippe auf „Website lesen“. Das dauert wenige Sekunden." />
       {editable && <Card className="mb-4"><ImportForm /></Card>}
-      {sources.length === 0 && <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">Noch keine Quelle. Gib oben eine Homepage-Adresse ein.</p>}
+      {sources.length === 0 && <p className="rounded-xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-600">Noch keine Website. Gib oben die Adresse ein, zum Beispiel www.deine-seite.at.</p>}
       <div className="grid grid-cols-1 gap-3">
         {sources.map((s) => {
           const [label, tone] = status[s.status];
@@ -45,10 +48,11 @@ export default async function QuellenPage() {
                   ))}
                 </ul>
               )}
-              <p className="mt-3 text-xs text-slate-600">{s.headings.length} Überschriften · {s.images.length} Bilder · {s.linksFound} interne Links · {count} Vorschläge · Zuletzt: {formatDate(s.lastCrawledAt)}</p>
+              <p className="mt-3 text-xs text-slate-600">{count} Ideen · {s.images.length} Bilder gefunden · Zuletzt gelesen: {formatDate(s.lastCrawledAt)}</p>
+              {s.status === "ready" && count > 0 && <Link href={`/vorschlaege?quelle=${s.id}`} className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-600 px-6 text-base font-semibold text-white hover:bg-brand-700 sm:w-auto">Weiter: Ideen ansehen →</Link>}
               {editable && (
                 <div className="mt-3 flex gap-2">
-                  <form action={reimportSourceAction.bind(null, s.id)}><button type="submit" className={smallBtn}>Neu einlesen</button></form>
+                  <form action={reimportSourceAction.bind(null, s.id)}><button type="submit" className={smallBtn}>Neu lesen</button></form>
                   <form action={deleteSourceAction.bind(null, s.id)}><button type="submit" className={`${smallBtn} text-rose-700`}>Entfernen</button></form>
                 </div>
               )}

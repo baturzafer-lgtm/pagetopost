@@ -34,7 +34,7 @@ export type SpendDecision =
   | { allowed: true; levelAfter: "ok" | "soft" }
   | { allowed: false; reason: "hard_cap_reached" | "would_exceed_hard_cap" };
 
-/** Darf ein Vorgang mit geschätzten Kosten `estimateCents` starten? Hard-Cap ist ein echter Stopp. */
+/** Darf ein Vorgang mit geschätzten Kosten `estimateCents` starten? Das Stopp-Limit ist ein echter Stopp. */
 export function checkSpend(b: BudgetUsage, estimateCents: number): SpendDecision {
   const committed = committedCents(b);
   if (committed >= b.hardCapCents) return { allowed: false, reason: "hard_cap_reached" };
@@ -45,22 +45,22 @@ export function checkSpend(b: BudgetUsage, estimateCents: number): SpendDecision
 
 export function describeDenied(reason: "hard_cap_reached" | "would_exceed_hard_cap"): string {
   return reason === "hard_cap_reached"
-    ? "Das Generierungs-Budget für diesen Monat ist aufgebraucht (Hard-Cap). Erhöhe das Limit unter „KI & Budgets“, um fortzufahren."
-    : "Dieser Auftrag würde das Hard-Cap des Monatsbudgets überschreiten. Erhöhe das Limit oder wähle einen günstigeren Anbieter.";
+    ? "Dein KI-Limit für diesen Monat ist aufgebraucht. Erhöhe das Limit unter „KI & Kosten“, um fortzufahren."
+    : "Dieser Auftrag würde dein monatliches Stopp-Limit überschreiten. Erhöhe das Limit oder wähle einen günstigeren Anbieter.";
 }
 
 export function describePremiumDenied(reason: "hard_cap_reached" | "would_exceed_hard_cap", hardCapCents: number): string {
-  if (hardCapCents === 0) return "Es ist noch kein Premium-Limit festgelegt. Inhaber:in oder Admins legen es unter „KI & Budgets“ fest.";
+  if (hardCapCents === 0) return "Es ist noch kein Premium-Limit festgelegt. Inhaber:in oder Admins legen es unter „KI & Kosten“ fest.";
   return reason === "hard_cap_reached"
-    ? "Das Premium-Budget für diesen Monat ist aufgebraucht. Erhöhe das Premium-Limit unter „KI & Budgets“, um fortzufahren."
+    ? "Das Premium-Budget für diesen Monat ist aufgebraucht. Erhöhe das Premium-Limit unter „KI & Kosten“, um fortzufahren."
     : "Dieser Auftrag würde das Premium-Limit des Monats überschreiten. Erhöhe das Limit oder wähle eine günstigere Leistung.";
 }
 
 /** Gültige Limits: ganze Cent-Beträge, 0 ≤ soft ≤ hard ≤ Obergrenze. */
 export function validateCaps(softCapCents: number, hardCapCents: number): string | null {
   if (![softCapCents, hardCapCents].every((n) => Number.isInteger(n) && n >= 0)) return "Bitte gib gültige Beträge ein.";
-  if (softCapCents > hardCapCents) return "Das Soft-Cap darf nicht höher sein als das Hard-Cap.";
-  if (hardCapCents > MAX_HARD_CAP_CENTS) return "Das Hard-Cap ist zu hoch (max. 10.000 €).";
+  if (softCapCents > hardCapCents) return "Das Warnlimit darf nicht höher sein als das Stopp-Limit.";
+  if (hardCapCents > MAX_HARD_CAP_CENTS) return "Das Stopp-Limit ist zu hoch (max. 10.000 €).";
   return null;
 }
 

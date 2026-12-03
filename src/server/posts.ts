@@ -51,7 +51,7 @@ function patch(id: string, set: Partial<typeof posts.$inferInsert>, now = new Da
 function validate(row: Pick<Row, "workspaceId" | "platform" | "caption" | "mediaAssetId">, requireAccount: boolean): string | null {
   const account = getDb().select().from(socialAccounts).where(and(eq(socialAccounts.workspaceId, row.workspaceId), eq(socialAccounts.platform, row.platform))).get();
   if (requireAccount) {
-    if (!account) return `${PLATFORM_LABEL[row.platform]} ist nicht verbunden. Bitte zuerst unter „Social Accounts“ verbinden.`;
+    if (!account) return `${PLATFORM_LABEL[row.platform]} ist nicht verbunden. Bitte zuerst unter „Kanäle verbinden“ verbinden.`;
     if (account.status === "expired") return `Die Verbindung zu ${PLATFORM_LABEL[row.platform]} ist abgelaufen. Bitte neu verbinden.`;
   }
   const media = mediaInfo(row.workspaceId, row.mediaAssetId);

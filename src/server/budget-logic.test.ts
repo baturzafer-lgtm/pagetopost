@@ -38,7 +38,7 @@ describe("Limits und Eingaben", () => {
   it("validiert Caps", () => {
     expect(validateCaps(2000, 3000)).toBeNull();
     expect(validateCaps(0, 0)).toBeNull();
-    expect(validateCaps(3000, 2000)).toMatch(/Soft-Cap/);
+    expect(validateCaps(3000, 2000)).toMatch(/Warnlimit/);
     expect(validateCaps(-1, 100)).toMatch(/gültige/);
     expect(validateCaps(1.5, 100)).toMatch(/gültige/);
     expect(validateCaps(100, 2_000_000)).toMatch(/zu hoch/);

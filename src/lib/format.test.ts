@@ -11,3 +11,13 @@ describe("parseViennaLocal", () => {
     expect(parseViennaLocal("morgen")).toBeNull();
   });
 });
+
+describe("nameFromUrl", () => {
+  it("leitet einen Namen aus der Adresse ab", async () => {
+    const { nameFromUrl } = await import("./format");
+    expect(nameFromUrl("https://www.cafe-sonnenschein.at/menu?x=1")).toBe("cafe-sonnenschein.at");
+    expect(nameFromUrl("kunde.de")).toBe("kunde.de");
+    expect(nameFromUrl("http://127.0.0.1:8099/")).toBe("127.0.0.1");
+    expect(nameFromUrl("")).toBe("Mein Unternehmen");
+  });
+});

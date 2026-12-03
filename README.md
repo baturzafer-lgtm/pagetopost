@@ -2,7 +2,7 @@
 
 Aus der Homepage werden Social-Posts: PageToPost liest öffentliche Seiten aus, schlägt passende Inhalte vor, erzeugt Bilder/Videos über die **eigenen KI-Keys der Kunden** und postet nach Freigabe auf Instagram, Facebook und TikTok. Einnahmen ausschließlich über Abos (1 / 3 / 6 / 12 Monate).
 
-> Stand: **Phase 2 – BYO-KI und Budgets**. Nutzer, Workspaces, Team, Quellen, Vorschläge, verschlüsselte KI-Keys, Generierungs-Jobs, Assets und Budgets liegen in SQLite (überleben Neustarts). Social Accounts, Posts und Abo-Pläne sind weiterhin Demo-Daten aus dem Mock-Store (`src/lib/store.ts`).
+> Stand: **Social-Pipeline, Abo-Billing und Premium (Mock)**. Nutzer, Workspaces, Team, Quellen, Vorschläge, verschlüsselte KI-Keys und Social-Tokens, Jobs, Assets, Budgets, Posts, Abos und das Premium-Journal liegen in SQLite. Ohne Developer-App- und Stripe-Zugangsdaten laufen Mock-Kanal und Dev-Test-Abo; Premium-Modelle sind ein Platzhalter-Provider.
 
 ## Starten
 
@@ -37,6 +37,10 @@ npm run db:generate          # nach Schema-Änderungen in src/db/schema.ts
 | `ASSET_DIR` | Ablage erzeugter Medien, Standard `./data/assets` |
 | `SANDBOX_DELAY_MS` | Künstliche Wartezeit des Sandbox-Providers (Standard 2500 ms) |
 | `OPENAI_*_MODEL`, `GEMINI_*_MODEL`, `REPLICATE_*_MODEL` | Optional: Modelle der Anbieter überschreiben (siehe `.env.example`) |
+| `META_*`, `TIKTOK_*`, `YOUTUBE_*`, `X_*` | Developer-App-Zugangsdaten der Social-Kanäle (siehe „Social-Pipeline“) |
+| `SCHEDULER_DISABLED`, `SCHEDULER_INTERVAL_MS` | Scheduler für geplante Beiträge aus-/einstellen (Standard alle 30 s) |
+| `TRIAL_DAYS`, `PLAN_PRICE_*_CENTS`, `STRIPE_*`, `BILLING_DEV_MODE` | Abo-Billing (siehe „Abo-Billing“) |
+| `PREMIUM_ENABLED`, `PREMIUM_PRICE_*_CENTS` | Premium-Leistungen an/aus und Preise (siehe „Premium“) |
 | `IMPORT_ALLOW_PRIVATE_HOSTS` | Nur lokal: erlaubt Import von localhost/privaten Adressen. In Produktion nie setzen |
 
 Echte Schlüssel gehören nur in `.env.local` bzw. den Secret-Store des Hosters, nie ins Repo.
@@ -73,7 +77,40 @@ Der **Sandbox-Provider** braucht keinen Key, ist überall als „Mock“ gekennz
 
 **Assets**: Dateien liegen über die Storage-Abstraktion (`src/server/storage.ts`, lokal unter `ASSET_DIR`, später z. B. S3/R2) und werden nur über `/api/assets/<id>` ausgeliefert, nach Prüfung von Session und Workspace, mit restriktiver CSP.
 
-**Budgets** (`src/server/budget-logic.ts`, `budget.ts`): pro Workspace, Scope (`generation`, `ads`) und Monat (Zeitzone Europe/Vienna). Soft-Cap = Warnung, Hard-Cap = Stopp. Geprüft wird `Verbrauch + Reservierung laufender Jobs + Schätzung ≤ Hard-Cap`. Verbrauch ist ein Journal (`usage_entries`) in der DB. Standard: Generierung 20 € / 30 €. Das Ads-Budget ist nur Datenmodell und Anzeige; es werden keine Anzeigen geschaltet. Der Hinweis „App-eigene KI-Modelle“ ist ein Premium-Platzhalter ohne Funktion.
+**Budgets** (`src/server/budget-logic.ts`, `budget.ts`): pro Workspace, Scope (`generation`, `ads`, `premium`) und Monat (Zeitzone Europe/Vienna). Soft-Cap = Warnung, Hard-Cap = Stopp. Geprüft wird `Verbrauch + Reservierung laufender Jobs + Schätzung ≤ Hard-Cap`. Verbrauch ist ein Journal (`usage_entries`) in der DB. Standard: Generierung 20 € / 30 €. Das Ads-Budget ist nur Datenmodell und Anzeige; es werden keine Anzeigen geschaltet. Dazu kommt der Scope `premium` mit eigenem Limit (siehe „Premium“).
+
+## Social-Pipeline
+
+**Kanäle** (`/social`, `src/server/social/`): Instagram, Facebook (Meta), TikTok, YouTube und X als Adapter-Interface (`SocialAdapter`: OAuth-Start/Callback, Token-Refresh, `publish`, `remove`). Access-/Refresh-Tokens werden wie die KI-Keys mit AES-256-GCM verschlüsselt (Kontext Workspace + Plattform). Ohne Developer-App-Zugangsdaten steht nur der **Mock-Kanal** bereit, der überall als „Mock“ gekennzeichnet ist und nichts veröffentlicht. Die echten Adapter sind per Env aktiv (Zugangsdaten in `.env.local`) und gegen gestubbte HTTP-Antworten getestet, **nicht** gegen die Live-APIs.
+
+**Redirect-URI** jeder Developer-App: `${APP_URL}/api/social/callback/<instagram|facebook|tiktok|youtube|x>` (`APP_URL` muss öffentlich erreichbar sein; Instagram/TikTok/Facebook holen Medien über signierte Links `/api/public-media/<token>`, 1 h gültig).
+
+**Pipeline** (`/pipeline`, `src/server/posts.ts`): Entwurf aus Vorschlag und/oder erzeugten Medien → Zur Freigabe → Freigabe durch Admin/Owner → sofort veröffentlichen oder planen. Status: `draft`, `in_review`, `approved`, `scheduled`, `posting`, `posted`, `failed`. Verlauf je Beitrag, Retry mit Backoff (bis 3 Versuche: 5 min, 15 min), Löschen/Widerruf, wo die API es erlaubt. Der **Scheduler** (`src/server/scheduler.ts`, gestartet über `src/instrumentation.ts`) läuft im Next-Prozess und veröffentlicht fällige Beiträge; hängende `posting`-Beiträge werden nach 10 min zurückgesetzt. Auf Serverless-Hosts braucht es später einen Cron/Worker.
+
+Bekannte Grenzen: TikTok-Apps ohne Audit dürfen nur privat posten (`TIKTOK_PRIVACY_LEVEL`); Instagram bietet keine API zum Löschen; X-Video ist nicht angebunden; Meta verlangt App Review für fremde Konten; Google/YouTube verlangt Verifizierung für sensible Scopes. Das Ads-Budget bleibt Datenmodell und Anzeige.
+
+## Abo-Billing
+
+Pläne mit **1 / 3 / 6 / 12 Monaten** (`src/server/billing/`), Preise pro Monat per Konfiguration (`PLAN_PRICE_*_CENTS`, Platzhalter). Neue Workspaces starten mit einem Testzeitraum (`TRIAL_DAYS`, Standard 14).
+
+**Gating** (`access-logic.ts`, `ensureAccess`): Ohne aktives Abo oder Testzeitraum ist der Workspace schreibgeschützt (3 Tage Karenz bei Zahlungsproblemen). Gesperrt werden Import, Medien erzeugen, Premium, Beiträge anlegen/freigeben/planen/veröffentlichen; Lesen bleibt möglich.
+
+**Stripe** (aktiv, wenn `STRIPE_SECRET_KEY` und alle vier `STRIPE_PRICE_*` gesetzt sind): Checkout, Customer Portal, Webhook `POST ${APP_URL}/api/webhooks/stripe` mit Signaturprüfung (`STRIPE_WEBHOOK_SECRET`), idempotent über die Tabelle `stripe_events`, veraltete Events werden verworfen. Einzurichten in Stripe: vier wiederkehrende Preise (Intervall Monat, Intervallanzahl 1/3/6/12), Webhook-Endpunkt mit den Events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`, und die Customer-Portal-Konfiguration.
+
+**Dev-Modus**: Ohne Stripe-Keys schaltet „Test-Abo aktivieren“ den Workspace ohne Zahlung frei, klar gekennzeichnet. In Produktion nur mit `BILLING_DEV_MODE=true`.
+
+**Phase 2:** Apple/Google In-App-Purchase für native Store-Apps ist noch nicht umgesetzt.
+
+## Premium (App-eigene KI-Leistungen, Mock)
+
+Pro Auftrag wählt der Kunde zwischen **„Meine eigenen KI-Accounts“** (BYO-Keys, Kosten beim Anbieter) und **„App-eigene KI-Leistungen (Premium)“** (kostenpflichtig, deutlich teurer, `src/server/premium/`). Premium wird nie automatisch gewählt, auch nicht als Fallback.
+
+- **Bestätigungspflicht:** `startPremiumOrder` legt nur etwas an, wenn `acknowledged === true` (aktiver Klick auf „Kostenpflichtig beauftragen“ im Bestätigungs-Modal) und die bestätigte Gesamtsumme dem aktuellen Preis entspricht. Das Modal zeigt Leistung, Umfang (Anzahl Bilder, Videolänge mit Ton), Qualität/Modell, Einzelpreis, Gesamtsumme und Budgetstand danach. Nur Inhaber:in und Admins dürfen bestätigen.
+- **Hinweise:** beim Wechsel von eigenen Keys auf Premium; wenn eigene Keys fehlen oder das Generierungs-Budget (Soft-/Hard-Cap) erreicht ist, mit Premium als Ausweg; bei 80 % und 100 % des Premium-Budgets (auch vorab im Modal), im Dashboard und in Billing.
+- **„Leistungen und Preise“:** Tabelle (Leistung, Umfang, Preis) in `/billing#preise`, in `/ki-keys` und im Generierungs-Dialog. Preise per `PREMIUM_PRICE_<ID>_CENTS` (`IMAGE_STANDARD`, `IMAGE_HD`, `VIDEO_SHORT`, `VIDEO_LONG`), abschaltbar mit `PREMIUM_ENABLED=false`.
+- **Budget:** eigener Scope `premium`, getrennt vom Generierungs-Budget, Standard-Limit 0 € (muss aktiv festgelegt werden). Reservierungen und Verbrauch zählen nur im Premium-Budget.
+- **Journal** (`/billing#journal`): jede Premium-Leistung mit Datum, Umfang, Preis, Status (Beauftragt, Wird erzeugt, Geliefert, Fehlgeschlagen) und tatsächlich berechnetem Betrag. Berechnet wird nur bei Lieferung; fehlgeschlagene Aufträge kosten nichts. Die Bestellung speichert einen Preis-Snapshot.
+- **Modelle:** Platzhalter-Provider (`premium/provider.ts`, liefert Sandbox-Medien, überall „Mock“). Flow, Hinweise, Kosten und Journal sind echt und getestet; echte gehostete Modelle sind später austauschbar. Premium-Medien gelten als Mock und werden nicht auf echten Kanälen gepostet.
 
 ## Routen
 
@@ -83,15 +120,18 @@ Der **Sandbox-Provider** braucht keinen Key, ist überall als „Mock“ gekennz
 | `/login`, `/registrieren` | Anmeldung und Registrierung (E-Mail; Google/Apple per Env) |
 | `/onboarding` | Workspace anlegen, Homepage-URL, Stil-Modus |
 | `/einladung/<token>` | Einladung ins Team annehmen |
-| `/dashboard` | Übersicht: Kennzahlen, Generierungs-Budget, letzte Posts |
+| `/dashboard` | Übersicht: Kennzahlen, Generierungs-Budget, Premium-Hinweise, letzte Posts |
 | `/quellen` | Homepages / Crawl-Status |
 | `/vorschlaege` | Inhaltsvorschläge (Text, Bild, Video), Stil, Medien erzeugen |
 | `/medien` | Generierungs-Jobs mit Status und Ergebnissen |
-| `/ki-keys` | BYO-KI-Keys, Budgets, Premium-Platzhalter |
+| `/ki-keys` | BYO-KI-Keys, Budgets (Generierung, Ads, Premium), Leistungen und Preise |
 | `/api/assets/<id>` | Auslieferung erzeugter Medien (angemeldet, nur eigener Workspace) |
 | `/pipeline` | Entwurf → Freigabe → Geplant → Historie |
-| `/social` | Social Accounts (Instagram, Facebook, TikTok) |
-| `/billing` | Abo-Stufen 1/3/6/12 Monate |
+| `/social` | Social Accounts verbinden (Instagram, Facebook, TikTok, YouTube, X; Mock) |
+| `/api/social/callback/<plattform>` | OAuth-Callback der Kanäle |
+| `/api/public-media/<token>` | Signierter, befristeter Medienlink für Plattform-Abruf |
+| `/api/webhooks/stripe` | Stripe-Webhook (Signaturprüfung) |
+| `/billing` | Abo-Status und -Pläne 1/3/6/12 Monate, Leistungen und Preise, Premium-Journal |
 | `/team` | Mitglieder, Rollen, Einladungen |
 | `/settings` | Workspace-Name, Stil-Kriterien |
 
@@ -112,12 +152,12 @@ Next.js App Router (src/app)
    src/server/*          Auth-Helfer, Workspaces/Team, Quellen, Import (SSRF, Extraktion, Vorschläge)
                          KI-Keys (crypto), Provider-Adapter (ai/), Jobs, Budgets, Storage
    src/db/*              SQLite + Drizzle (Schema, Migrationen in drizzle/)
-   src/lib/store.ts      Mock-Store für noch nicht gebaute Bereiche (Social, Posts, Pläne)
+   src/server/social*    Social-Adapter, Posts, Scheduler (im Prozess)
+   src/server/billing    Pläne, Abo-Status, Gating, Stripe, Webhook
+   src/server/premium    Katalog, Bestätigung, Journal, Mock-Provider
    src/lib/types.ts      Domain-Modell
 
-Geplante Dienste (noch nicht gebaut):
-   Freigabe-Pipeline (Medien aus Jobs → Posts) → Social-Publisher (IG / FB / TikTok)
-   Billing (Stripe-Testmodus) · Magic Link / E-Mail-Versand
+Noch nicht gebaut: Magic Link / E-Mail-Versand, Queue/Worker für Serverless, native IAP (Phase 2)
 ```
 
 ### Domain-Modell (`src/lib/types.ts`)
@@ -139,4 +179,4 @@ drizzle/          SQL-Migrationen
 
 ## Nächste Schritte
 
-Siehe Roadmap: Social-Connect + Freigabe-Pipeline (Medien aus Jobs in Posts übernehmen) → Abo-Checkout. Offen aus Phase 2: Live-Test der Anbieter-Adapter mit echten Keys, Queue/Worker für lange Videos auf Serverless-Hosts.
+Live-Test der KI-, Social- und Stripe-Anbindung mit echten Zugangsdaten; Queue/Worker für lange Videos und geplante Beiträge auf Serverless-Hosts; echte Premium-Modelle statt Mock; Apple/Google In-App-Purchase (Phase 2).

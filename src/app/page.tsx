@@ -25,7 +25,7 @@ export default function Landing() {
         <Logo className="text-lg" />
         <nav className="flex items-center gap-2">
           <Button href="/login" variant="secondary">Anmelden</Button>
-          <span className="hidden sm:inline-flex"><Button href="/onboarding">Kostenlos starten</Button></span>
+          <span className="hidden sm:inline-flex"><Button href="/registrieren">Kostenlos starten</Button></span>
         </nav>
       </header>
 
@@ -41,8 +41,8 @@ export default function Landing() {
             PageToPost liest deine Homepage, schlägt passende Inhalte vor, erzeugt Bilder und Videos mit deiner eigenen KI und postet nach deiner Freigabe automatisch.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button href="/onboarding">Homepage-URL eingeben</Button>
-            <Button href="/dashboard" variant="secondary">Demo ansehen</Button>
+            <Button href="/registrieren">Homepage-URL eingeben</Button>
+            <Button href="/login" variant="secondary">Anmelden</Button>
           </div>
         </div>
       </section>

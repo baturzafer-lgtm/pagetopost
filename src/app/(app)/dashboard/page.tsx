@@ -3,20 +3,23 @@ import Link from "next/link";
 import { Badge, Card, PageHeader, Progress } from "@/components/ui";
 import { store } from "@/lib/store";
 import { formatEuro, platformLabel, postStatusLabel } from "@/lib/format";
+import { requireWorkspace } from "@/server/session";
+import { listSources, listSuggestions } from "@/server/sources";
 
 export const metadata: Metadata = { title: "Übersicht" };
 
-export default function DashboardPage() {
-  const ws = store.getWorkspace();
+export default async function DashboardPage() {
+  const { workspace } = await requireWorkspace();
   const gen = store.listBudgets().find((b) => b.scope === "generation")!;
   const posts = store.listPosts();
-  const openSuggestions = store.listSuggestions().filter((s) => s.status === "open").length;
+  const sources = listSources(workspace.id);
+  const openSuggestions = listSuggestions(workspace.id).filter((s) => s.status === "open").length;
   const inReview = posts.filter((p) => p.status === "in_review").length;
   const connected = store.listSocialAccounts().filter((a) => a.status === "connected" || a.status === "sandbox").length;
   const state = store.budgetState(gen);
 
   const stats = [
-    { label: "Quellen", value: store.listSources().length, href: "/quellen" },
+    { label: "Quellen", value: sources.length, href: "/quellen" },
     { label: "Offene Vorschläge", value: openSuggestions, href: "/vorschlaege" },
     { label: "Wartet auf Freigabe", value: inReview, href: "/pipeline" },
     { label: "Verbundene Kanäle", value: connected, href: "/social" },
@@ -24,7 +27,7 @@ export default function DashboardPage() {
 
   return (
     <>
-      <PageHeader title={`Hallo, ${ws.name}`} description="Dein Überblick über Quellen, Pipeline, Budgets und Kanäle." />
+      <PageHeader title={`Hallo, ${workspace.name}`} description="Dein Überblick über Quellen, Pipeline, Budgets und Kanäle." />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s) => (
           <Link key={s.label} href={s.href} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-brand-500">
@@ -33,8 +36,13 @@ export default function DashboardPage() {
           </Link>
         ))}
       </div>
+      {sources.length === 0 && (
+        <p className="mt-4 rounded-xl border border-dashed border-brand-500/40 bg-brand-50 px-4 py-3 text-sm text-brand-700">
+          Noch keine Quelle. <Link href="/quellen" className="font-medium underline">Homepage importieren</Link>, um Vorschläge zu erhalten.
+        </p>
+      )}
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card title="Generierungs-Budget (Monat)">
+        <Card title="Generierungs-Budget (Monat, Demo-Daten)">
           <div className="flex items-baseline justify-between text-sm">
             <span className="text-xl font-semibold">{formatEuro(gen.spentCents)}</span>
             <span className="text-slate-500">von {formatEuro(gen.hardCapCents)}</span>
@@ -42,7 +50,7 @@ export default function DashboardPage() {
           <div className="mt-2"><Progress value={gen.spentCents} max={gen.hardCapCents} tone={state === "ok" ? "brand" : state === "soft" ? "amber" : "red"} /></div>
           <p className="mt-2 text-xs text-slate-500">Soft-Cap {formatEuro(gen.softCapCents)} · Hard-Cap stoppt neue Jobs.</p>
         </Card>
-        <Card title="Letzte Posts">
+        <Card title="Letzte Posts (Demo-Daten)">
           <ul className="divide-y divide-slate-100">
             {posts.slice(0, 4).map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-3 py-2 text-sm">

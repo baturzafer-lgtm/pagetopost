@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Badge, Button, Card, Notice, PageHeader, Progress } from "@/components/ui";
+import { requireWorkspace } from "@/server/session";
 import { store } from "@/lib/store";
 import { formatDate, formatEuro } from "@/lib/format";
 
@@ -8,7 +9,8 @@ export const metadata: Metadata = { title: "KI-Keys & Budgets" };
 const jobStatus = { queued: ["Wartet", "gray"], running: ["Läuft", "amber"], done: ["Fertig", "green"], failed: ["Fehler", "red"], stopped_by_budget: ["Budget-Stopp", "red"] } as const;
 const scope = { generation: "Generierung", ads: "Social Ads (nur Datenmodell/UI im MVP)" } as const;
 
-export default function KiKeysPage() {
+export default async function KiKeysPage() {
+  await requireWorkspace();
   return (
     <>
       <PageHeader title="KI-Keys & Budgets" description="Eigene API-Keys einbinden und Kosten begrenzen. Kosten laufen direkt bei deinem KI-Anbieter." />

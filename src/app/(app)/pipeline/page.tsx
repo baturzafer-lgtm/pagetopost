@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Badge, Button, Card, PageHeader } from "@/components/ui";
+import { requireWorkspace } from "@/server/session";
 import { store } from "@/lib/store";
 import { formatDate, platformLabel, postStatusLabel } from "@/lib/format";
 import type { Post } from "@/lib/types";
@@ -13,7 +14,8 @@ const columns: { title: string; statuses: Post["status"][] }[] = [
   { title: "Historie", statuses: ["published", "failed"] },
 ];
 
-export default function PipelinePage() {
+export default async function PipelinePage() {
+  await requireWorkspace();
   const posts = store.listPosts();
   return (
     <>

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { Badge, Button, Card, Notice, PageHeader } from "@/components/ui";
+import { requireWorkspace } from "@/server/session";
 import { store } from "@/lib/store";
 import { formatEuro } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Abo & Billing" };
 
-export default function BillingPage() {
+export default async function BillingPage() {
+  await requireWorkspace();
   const current = store.getCurrentPlan();
   return (
     <>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Badge, Button, Card, Notice, PageHeader } from "@/components/ui";
+import { requireWorkspace } from "@/server/session";
 import { store } from "@/lib/store";
 import { platformLabel } from "@/lib/format";
 
@@ -7,7 +8,8 @@ export const metadata: Metadata = { title: "Social Accounts" };
 
 const status = { connected: ["Verbunden", "green"], sandbox: ["Sandbox", "amber"], expired: ["Abgelaufen", "red"], disconnected: ["Nicht verbunden", "gray"] } as const;
 
-export default function SocialPage() {
+export default async function SocialPage() {
+  await requireWorkspace();
   return (
     <>
       <PageHeader title="Social Accounts" description="Kanäle für das Veröffentlichen. MVP: Instagram, Facebook, TikTok." />

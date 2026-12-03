@@ -10,6 +10,8 @@ import { createWorkspace, updateWorkspace } from "@/server/workspaces";
 import type { StyleCriteria } from "@/lib/types";
 import type { FormState } from "./auth";
 
+const noteParam = (note: string | null) => (note ? `&hinweis=${note}` : "");
+
 const styleFrom = (fd: FormData): StyleCriteria => ({
   mode: fd.get("styleMode") === "manual" ? "manual" : "auto",
   tonality: String(fd.get("tonality") ?? "").trim(),
@@ -25,7 +27,7 @@ export async function onboardingAction(_: FormState, formData: FormData): Promis
   if (!created.ok) return { error: created.error };
   const imported = await importSource(created.value, parsed.data.url);
   // Der Workspace bleibt bestehen; ein fehlgeschlagener Import wird auf der Quellen-Seite angezeigt.
-  redirect(imported.ok ? "/vorschlaege?neu=1" : "/quellen");
+  redirect(imported.ok ? `/vorschlaege?neu=1${noteParam(imported.value.note)}` : "/quellen");
 }
 
 export async function importSourceAction(_: FormState, formData: FormData): Promise<FormState> {
@@ -35,7 +37,7 @@ export async function importSourceAction(_: FormState, formData: FormData): Prom
   revalidatePath("/quellen");
   revalidatePath("/vorschlaege");
   if (!res.ok) return { error: res.error };
-  redirect("/vorschlaege?neu=1");
+  redirect(`/vorschlaege?neu=1${noteParam(res.value.note)}`);
 }
 
 export async function reimportSourceAction(sourceId: string) {

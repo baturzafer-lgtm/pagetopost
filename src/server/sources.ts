@@ -3,11 +3,44 @@ import { getDb, schema } from "@/db";
 import type { ContentSuggestion, SiteSource, Workspace } from "@/lib/types";
 import { extractPage } from "./import/extract";
 import { fetchPublicHtml, ImportError, parseImportUrl } from "./import/ssrf";
-import { generateSuggestions } from "./import/suggest";
+import { getAdapter } from "./ai";
+import { getPlainKey } from "./ai-keys";
+import { getBudget, recordUsage } from "./budget";
+import { checkSpend } from "./budget-logic";
+import { generateSuggestions, type LlmClient } from "./import/suggest";
 import type { Result } from "./workspaces";
 
 const { siteSources, contentSuggestions } = schema;
 const MAX_SOURCES = 10;
+/** Vorab-Schätzung eines LLM-Aufrufs für die Budget-Prüfung (Cent). */
+export const LLM_ESTIMATE_CENTS = 3;
+
+/** Hinweis nach dem Import, wird als Code an die Vorschläge-Seite gereicht. */
+export type ImportNote = "llm_failed" | "llm_budget";
+export interface ImportOutcome {
+  source: SiteSource;
+  note: ImportNote | null;
+}
+
+/** OpenAI-Client mit Kunden-Key, solange das Generierungs-Budget reicht. Zählt die tatsächlichen Kosten mit. */
+function resolveLlm(workspaceId: string): { client: LlmClient | null; budgetBlocked: boolean; spent: () => number } {
+  let spentCents = 0;
+  const none = { client: null, budgetBlocked: false, spent: () => spentCents };
+  const key = getPlainKey(workspaceId, "openai");
+  if (!key) return none;
+  if (!checkSpend(getBudget(workspaceId, "generation"), LLM_ESTIMATE_CENTS).allowed) return { ...none, budgetBlocked: true };
+  const adapter = getAdapter("openai");
+  return {
+    ...none,
+    client: {
+      generate: async (req) => {
+        const res = await adapter.generateText!(key, req);
+        spentCents += res.costCents;
+        return res;
+      },
+    },
+  };
+}
 
 type SourceRow = typeof siteSources.$inferSelect;
 const toSource = (r: SourceRow): SiteSource => ({
@@ -27,8 +60,9 @@ function getSourceRow(workspaceId: string, sourceId: string) {
 }
 
 /** Liest die Seite, speichert das Ergebnis und erzeugt Vorschläge. Fehler landen als Status „error“ an der Quelle. */
-async function runImport(workspace: Workspace, source: SourceRow): Promise<SiteSource> {
+async function runImport(workspace: Workspace, source: SourceRow): Promise<ImportOutcome> {
   const db = getDb();
+  let note: ImportNote | null = null;
   db.update(siteSources).set({ status: "crawling", errorMessage: null }).where(eq(siteSources.id, source.id)).run();
   try {
     const { html, finalUrl } = await fetchPublicHtml(source.url);
@@ -42,7 +76,15 @@ async function runImport(workspace: Workspace, source: SourceRow): Promise<SiteS
       .where(eq(siteSources.id, source.id))
       .run();
 
-    const { suggestions, origin } = await generateSuggestions(page, finalUrl, workspace.style);
+    const llm = resolveLlm(workspace.id);
+    let generated;
+    try {
+      generated = await generateSuggestions(page, finalUrl, workspace.style, { llm: llm.client });
+    } finally {
+      if (llm.spent() > 0) recordUsage(db, { workspaceId: workspace.id, scope: "generation", costCents: llm.spent(), note: "openai text (Vorschläge)" });
+    }
+    const { suggestions, origin } = generated;
+    note = llm.budgetBlocked ? "llm_budget" : generated.llmFailed ? "llm_failed" : null;
     db.transaction((tx) => {
       const existing = tx.select().from(contentSuggestions).where(eq(contentSuggestions.sourceId, source.id)).all();
       tx.delete(contentSuggestions).where(and(eq(contentSuggestions.sourceId, source.id), eq(contentSuggestions.status, "open"))).run();
@@ -58,10 +100,10 @@ async function runImport(workspace: Workspace, source: SourceRow): Promise<SiteS
     if (!(e instanceof ImportError)) console.error("Import fehlgeschlagen", e);
     db.update(siteSources).set({ status: "error", errorMessage: message }).where(eq(siteSources.id, source.id)).run();
   }
-  return toSource(getSourceRow(workspace.id, source.id)!);
+  return { source: toSource(getSourceRow(workspace.id, source.id)!), note };
 }
 
-export async function importSource(workspace: Workspace, urlInput: string): Promise<Result<SiteSource>> {
+export async function importSource(workspace: Workspace, urlInput: string): Promise<Result<ImportOutcome>> {
   let url: string;
   try {
     url = parseImportUrl(urlInput).toString();
@@ -76,15 +118,15 @@ export async function importSource(workspace: Workspace, urlInput: string): Prom
     row = { id: crypto.randomUUID(), workspaceId: workspace.id, url, title: url, description: "", language: "", textExcerpt: "", headings: [], images: [], linksFound: 0, status: "pending", errorMessage: null, lastCrawledAt: null, createdAt: new Date().toISOString() };
     db.insert(siteSources).values(row).run();
   }
-  const source = await runImport(workspace, row);
-  return source.status === "error" ? { ok: false, error: source.errorMessage ?? "Import fehlgeschlagen." } : { ok: true, value: source };
+  const outcome = await runImport(workspace, row);
+  return outcome.source.status === "error" ? { ok: false, error: outcome.source.errorMessage ?? "Import fehlgeschlagen." } : { ok: true, value: outcome };
 }
 
-export async function reimportSource(workspace: Workspace, sourceId: string): Promise<Result<SiteSource>> {
+export async function reimportSource(workspace: Workspace, sourceId: string): Promise<Result<ImportOutcome>> {
   const row = getSourceRow(workspace.id, sourceId);
   if (!row) return { ok: false, error: "Quelle nicht gefunden." };
-  const source = await runImport(workspace, row);
-  return source.status === "error" ? { ok: false, error: source.errorMessage ?? "Import fehlgeschlagen." } : { ok: true, value: source };
+  const outcome = await runImport(workspace, row);
+  return outcome.source.status === "error" ? { ok: false, error: outcome.source.errorMessage ?? "Import fehlgeschlagen." } : { ok: true, value: outcome };
 }
 
 export function deleteSource(workspaceId: string, sourceId: string) {

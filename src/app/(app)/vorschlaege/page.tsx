@@ -15,9 +15,9 @@ const kind = { text: "Text", image: "Bild", video: "Video" } as const;
 const state = { open: ["Offen", "brand"], accepted: ["Übernommen", "green"], dismissed: ["Verworfen", "gray"] } as const;
 const btn = "inline-flex min-h-10 items-center justify-center rounded-xl px-4 text-sm font-medium";
 
-export default async function VorschlaegePage({ searchParams }: { searchParams: Promise<{ neu?: string; art?: string }> }) {
+export default async function VorschlaegePage({ searchParams }: { searchParams: Promise<{ neu?: string; art?: string; hinweis?: string }> }) {
   const { workspace, role } = await requireWorkspace();
-  const { neu, art } = await searchParams;
+  const { neu, art, hinweis } = await searchParams;
   const all = listSuggestions(workspace.id);
   const filter = art === "text" || art === "image" || art === "video" ? art : null;
   const items = filter ? all.filter((s) => s.kind === filter) : all;
@@ -32,13 +32,15 @@ export default async function VorschlaegePage({ searchParams }: { searchParams: 
     <>
       <PageHeader title="Vorschläge" description="Post-Texte, Bild- und Videoideen aus deinen Quellen." />
       {neu && all.length > 0 && <p role="status" className="mb-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">Fertig: {all.length} Vorschläge aus deiner Homepage erstellt.</p>}
+      {hinweis === "llm_failed" && <p role="status" className="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Die KI-Anfrage mit deinem Key hat nicht geklappt. Es wurden regelbasierte Vorschläge erstellt. Prüfe den Key unter „KI & Budgets“.</p>}
+      {hinweis === "llm_budget" && <p role="status" className="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900">Das Generierungs-Budget ist aufgebraucht. Es wurden regelbasierte Vorschläge erstellt.</p>}
       <Card title="Stil" className="mb-4">
         <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
           <div><dt className="text-slate-500">Modus</dt><dd>{workspace.style.mode === "auto" ? "App entscheidet" : "Manuell"}</dd></div>
           <div><dt className="text-slate-500">Tonalität</dt><dd>{style?.tonalityLabel ?? "—"}</dd></div>
           <div><dt className="text-slate-500">Personen / Räume</dt><dd>{style ? `${style.people}; ${style.rooms}` : "—"}</dd></div>
         </dl>
-        {canEditWorkspace(role) && <p className="mt-3 text-xs text-slate-500">Ändern unter <Link href="/settings" className="text-brand-700 underline">Einstellungen</Link>, danach in „Quellen“ neu einlesen. Regelbasiert, ohne KI-Key; mit eigenem Key folgt LLM-Qualität.</p>}
+        {canEditWorkspace(role) && <p className="mt-3 text-xs text-slate-500">Ändern unter <Link href="/settings" className="text-brand-700 underline">Einstellungen</Link>, danach in „Quellen“ neu einlesen. Ohne OpenAI-Key arbeitet die App regelbasiert; mit eigenem Key erzeugt ein LLM die Vorschläge.</p>}
       </Card>
       <nav aria-label="Filter" className="mb-4 flex flex-wrap gap-2 text-sm">
         {([[null, "Alle"], ["text", "Texte"], ["image", "Bilder"], ["video", "Videos"]] as const).map(([k, label]) => (
@@ -52,7 +54,7 @@ export default async function VorschlaegePage({ searchParams }: { searchParams: 
           return (
             <Card key={s.id}>
               <div className="flex items-center justify-between gap-2">
-                <Badge tone="brand">{kind[s.kind]}</Badge>
+                <div className="flex items-center gap-2"><Badge tone="brand">{kind[s.kind]}</Badge><Badge tone={s.origin === "llm" ? "green" : "gray"}>{s.origin === "llm" ? "KI" : "Regeln"}</Badge></div>
                 <Badge tone={tone}>{label}</Badge>
               </div>
               <h2 className="mt-3 font-semibold">{s.title}</h2>

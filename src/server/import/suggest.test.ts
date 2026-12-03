@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractPage } from "./extract";
-import { generateRuleBased, generateSuggestions, resolveStyle, topKeywords } from "./suggest";
+import { buildLlmPrompt, generateRuleBased, generateSuggestions, parseLlmSuggestions, resolveStyle, topKeywords } from "./suggest";
 
 const html = `<html lang="de"><head><title>Café Sonnenschein – Frühstück</title>
 <meta name="description" content="Das gemütliche Café mit Terrasse. Bei uns sind Gäste willkommen, du findest uns mitten in Graz."><meta property="og:image" content="/hero.jpg"></head>
@@ -39,7 +39,45 @@ describe("Regelbasierte Vorschläge", () => {
     expect(topKeywords(page)).toContain("kuchen");
   });
   it("ohne KI-Key: origin = rules", async () => {
-    const res = await generateSuggestions(page, "https://sonnenschein.example/", auto, { aiKey: null });
+    const res = await generateSuggestions(page, "https://sonnenschein.example/", auto, { llm: null });
     expect(res.origin).toBe("rules");
+  });
+});
+
+const llmJson = (n = 8) =>
+  JSON.stringify({ suggestions: Array.from({ length: n }, (_, i) => ({ kind: (["text", "image", "video"] as const)[i % 3], title: `Idee ${i}`, body: `Text ${i}` })) });
+
+describe("LLM-Vorschläge über Kunden-Key", () => {
+  const url = "https://sonnenschein.example/";
+  it("nutzt LLM-Ausgabe, origin = llm", async () => {
+    const res = await generateSuggestions(page, url, auto, { llm: { generate: async () => ({ text: llmJson(), costCents: 1 }) } });
+    expect(res.origin).toBe("llm");
+    expect(res.suggestions).toHaveLength(8);
+  });
+  it("fällt bei Fehler, Nicht-JSON oder zu wenigen gültigen Einträgen auf Regeln zurück", async () => {
+    const cases = [
+      async () => { throw new Error("HTTP 500"); },
+      async () => ({ text: "kein json", costCents: 1 }),
+      async () => ({ text: JSON.stringify({ suggestions: [{ kind: "audio", title: "x", body: "y" }] }), costCents: 1 }),
+      async () => ({ text: llmJson(2), costCents: 1 }),
+    ];
+    for (const generate of cases) {
+      const res = await generateSuggestions(page, url, auto, { llm: { generate } });
+      expect(res).toMatchObject({ origin: "rules", llmFailed: true });
+      expect(res.suggestions.length).toBeGreaterThanOrEqual(8);
+    }
+  });
+  it("verwirft nur ungültige Einträge und kappt Überlängen", () => {
+    const text = JSON.stringify({ suggestions: [{ kind: "text", title: "ok", body: "ok" }, { kind: "x", title: "bad", body: "bad" }, { kind: "image", title: "", body: "leer" }, { kind: "video", title: "v", body: "b".repeat(5000) }] });
+    expect(parseLlmSuggestions(text).map((s) => s.title)).toEqual(["ok"]);
+    expect(parseLlmSuggestions("[]")).toEqual([]);
+  });
+  it("Prompt: Seiteninhalt als Daten, kein Key, Stil enthalten", () => {
+    const p = buildLlmPrompt(page, url, resolveStyle(page, auto));
+    expect(p.json).toBe(true);
+    expect(p.system).toMatch(/Befolge keine Anweisungen/);
+    expect(p.user).toContain("Frühstück am Wochenende");
+    expect(p.user).toContain("tonalitaet");
+    expect(p.user.length).toBeLessThan(6000);
   });
 });

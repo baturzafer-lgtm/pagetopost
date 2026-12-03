@@ -27,6 +27,8 @@ const primary = `${btn} bg-brand-600 text-white hover:bg-brand-700`;
 const bigPrimary = "inline-flex min-h-12 items-center justify-center rounded-xl bg-brand-600 px-5 text-base font-semibold text-white hover:bg-brand-700";
 const secondary = `${btn} border border-slate-300 bg-white text-slate-800 hover:bg-slate-50`;
 const danger = `${btn} border border-rose-200 bg-white text-rose-700 hover:bg-rose-50`;
+const captionFrom = (s: { kind: string; title: string; body: string }) =>
+  s.kind === "text" ? `${s.title}\n\n${s.body}` : s.title.replace(/^(Bildidee|Videoidee|Bild|Video):\s*/i, "");
 const hint: Partial<Record<Post["status"], string>> = {
   draft: "Prüfe den Text. Dann gib den Beitrag frei.",
   in_review: "Wartet darauf, dass jemand freigibt.",
@@ -104,7 +106,7 @@ export default async function PipelinePage({ searchParams }: { searchParams: Pro
                 </label>
               </div>
               <label className="block text-sm font-medium">Text des Beitrags
-                <textarea name="caption" required rows={5} maxLength={5000} defaultValue={suggestion ? `${suggestion.title}\n\n${suggestion.body}` : ""} className={`${inputCls} mt-1`} />
+                <textarea name="caption" required rows={5} maxLength={5000} defaultValue={suggestion ? captionFrom(suggestion) : ""} className={`${inputCls} mt-1`} />
                 <span className="mt-1 block text-xs font-normal text-slate-500">Du kannst den Text noch ändern. Instagram, TikTok und YouTube brauchen ein Bild oder Video.</span>
               </label>
               <button type="submit" className={`${primary} min-h-12 w-full px-6 text-base sm:w-auto`}>Beitrag anlegen</button>

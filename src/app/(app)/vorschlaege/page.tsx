@@ -17,7 +17,7 @@ const kind = { text: "Text-Beitrag", image: "Bild-Idee", video: "Video-Idee" } a
 const btn = "inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-medium";
 const hostOf = (url: string) => {
   try {
-    return new URL(url).hostname.replace(/^www\./, "");
+    return new URL(url).host.replace(/^www\./, "");
   } catch {
     return url;
   }

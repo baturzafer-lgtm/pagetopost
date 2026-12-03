@@ -4,6 +4,37 @@ Aus der Homepage werden Social-Posts: PageToPost liest öffentliche Seiten aus, 
 
 > Stand: **Social-Pipeline, Abo-Billing und Premium (Mock)**. Nutzer, Workspaces, Team, Quellen, Vorschläge, verschlüsselte KI-Keys und Social-Tokens, Jobs, Assets, Budgets, Posts, Abos und das Premium-Journal liegen in SQLite. Ohne Developer-App- und Stripe-Zugangsdaten laufen Mock-Kanal und Dev-Test-Abo; Premium-Modelle sind ein Platzhalter-Provider.
 
+## Demo-Lauf ohne Keys und Checkliste
+
+**Probe-Lauf ohne irgendeinen Developer-Key** (Sandbox-KI und Mock-Kanäle, alles als „Mock“ gekennzeichnet, nichts wird wirklich veröffentlicht):
+
+1. `/registrieren`: Konto anlegen (E-Mail und Passwort), danach bei `/onboarding` nur die **Adresse der Website** eingeben (Name und Schreibstil sind freiwillig). Die Seite wird gelesen, Ideen entstehen.
+2. `/social`: **„Alle Test-Kanäle verbinden“** (ein Klick, Instagram, Facebook, TikTok, YouTube, X als Mock).
+3. `/vorschlaege`: bei einer Idee **„Bild oder Video erzeugen“** und **„Jetzt erzeugen“** (Sandbox-KI, ohne Key).
+4. `/medien`: wenn das Ergebnis fertig ist, **„Weiter: Beitrag erstellen“**.
+5. `/pipeline`: **„Beitrag anlegen“**, dann **„Freigeben und jetzt posten“**. Der Beitrag steht danach als „Gesendet“ in der Liste (Mock).
+6. **Zweite Website** (zum Beispiel die eines bestehenden Kunden): `/quellen`, Adresse eingeben, „Website lesen“. Der Ablauf ab Schritt 3 ist gleich. In `/vorschlaege` filtert die Auswahl „Alle Websites“ / je Adresse die Ideen.
+
+Die Startseite im Dashboard (`/dashboard`) zeigt in jeder Lage den **nächsten Schritt** mit einem großen Knopf. Das Abo spielt im Demo-Lauf keine Rolle (14 Tage Testzeitraum); mit `BILLING_DEV_MODE=true` gibt es unter `/billing` das „Test-Abo“.
+
+### Checkliste: Env-Keys für den echten Betrieb
+
+| Was | Env-Variablen | Ohne Key |
+| --- | --- | --- |
+| Pflicht in Produktion | `AUTH_SECRET` (`openssl rand -base64 33`), `APP_ENCRYPTION_KEY` (`openssl rand -base64 32`, danach nie wechseln), `APP_URL` (öffentliche https-Adresse) | Unsicherer Dev-Fallback, nicht für Kunden |
+| Login mit Google | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | E-Mail + Passwort geht |
+| Login mit Apple | `AUTH_APPLE_ID`, `AUTH_APPLE_SECRET` (https nötig) | E-Mail + Passwort geht |
+| Instagram und Facebook | `META_APP_ID`, `META_APP_SECRET` (Redirect-URI `${APP_URL}/api/social/callback/instagram` und `/facebook`) | Test-Kanal (Mock) |
+| TikTok | `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` | Test-Kanal (Mock) |
+| YouTube | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` | Test-Kanal (Mock) |
+| X | `X_CLIENT_ID`, `X_CLIENT_SECRET` | Test-Kanal (Mock) |
+| Bezahlen | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_1`, `_3`, `_6`, `_12` | „Test-Abo aktivieren“ (nur mit `BILLING_DEV_MODE=true`) |
+| Echte Bilder und Videos | Kein Env: Kunden hinterlegen ihren eigenen KI-Key unter „KI & Kosten“ | Sandbox-Platzhalter |
+
+**Was ohne Keys schon geht:** Registrieren und Login (E-Mail), Website lesen, Ideen, Sandbox-Bilder und -Videos, Test-Kanäle, Freigabe, sofort oder geplant posten (Mock), Team, Rollen, Budgets, Premium-Ablauf mit Bestätigung und Journal (Mock), Test-Abo.
+
+**Was echte Keys braucht:** echtes Posten auf Instagram/Facebook/TikTok/YouTube/X (dazu App-Review bei Meta, Audit bei TikTok, Verifizierung bei Google), Google-/Apple-Login, echte Zahlungen, echte KI-Medien (Kunden-Keys). Die echten Adapter sind nur gegen gestubbte Antworten getestet.
+
 ## Starten
 
 Voraussetzung: Node.js 20+ und npm.
@@ -118,22 +149,22 @@ Pro Auftrag wählt der Kunde zwischen **„Meine eigenen KI-Accounts“** (BYO-K
 | --- | --- |
 | `/` | Landing-/Marketing-Seite |
 | `/login`, `/registrieren` | Anmeldung und Registrierung (E-Mail; Google/Apple per Env) |
-| `/onboarding` | Workspace anlegen, Homepage-URL, Stil-Modus |
+| `/onboarding` | Website-Adresse eingeben (Name und Schreibstil freiwillig) |
 | `/einladung/<token>` | Einladung ins Team annehmen |
-| `/dashboard` | Übersicht: Kennzahlen, Generierungs-Budget, Premium-Hinweise, letzte Posts |
-| `/quellen` | Homepages / Crawl-Status |
-| `/vorschlaege` | Inhaltsvorschläge (Text, Bild, Video), Stil, Medien erzeugen |
-| `/medien` | Generierungs-Jobs mit Status und Ergebnissen |
-| `/ki-keys` | BYO-KI-Keys, Budgets (Generierung, Ads, Premium), Leistungen und Preise |
+| `/dashboard` | Start: nächster Schritt, Kennzahlen, KI-Kosten, Premium-Hinweise |
+| `/quellen` | „Meine Website“ (Schritt 1): Websites lesen, mehrere möglich |
+| `/vorschlaege` | „Ideen“ (Schritt 2): Text-, Bild- und Video-Ideen, Bild/Video erzeugen |
+| `/medien` | „Bilder & Videos“ (Schritt 3): Aufträge mit Status und Ergebnissen |
+| `/ki-keys` | „KI & Kosten“: eigene KI-Keys, Monatslimits (KI, Ads, Premium), Leistungen und Preise |
 | `/api/assets/<id>` | Auslieferung erzeugter Medien (angemeldet, nur eigener Workspace) |
-| `/pipeline` | Entwurf → Freigabe → Geplant → Historie |
-| `/social` | Social Accounts verbinden (Instagram, Facebook, TikTok, YouTube, X; Mock) |
+| `/pipeline` | „Freigeben & posten“ (Schritt 4): Entwurf → Freigabe → Geplant → Fertig |
+| `/social` | „Kanäle verbinden“ (Instagram, Facebook, TikTok, YouTube, X; Test-Kanäle als Mock) |
 | `/api/social/callback/<plattform>` | OAuth-Callback der Kanäle |
 | `/api/public-media/<token>` | Signierter, befristeter Medienlink für Plattform-Abruf |
 | `/api/webhooks/stripe` | Stripe-Webhook (Signaturprüfung) |
 | `/billing` | Abo-Status und -Pläne 1/3/6/12 Monate, Leistungen und Preise, Premium-Journal |
 | `/team` | Mitglieder, Rollen, Einladungen |
-| `/settings` | Workspace-Name, Stil-Kriterien |
+| `/settings` | Name und Schreibstil |
 
 Die Routen unter `src/app/(app)/` teilen sich die Dashboard-Shell: Seitenleiste am PC, untere Tab-Leiste plus „Mehr“-Menü am Handy.
 

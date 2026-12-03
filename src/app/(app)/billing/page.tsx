@@ -83,7 +83,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         })}
       </div>
       <div className="mt-4 space-y-2">
-        {!cfg.stripeCheckout && cfg.devMode && <Notice><strong>Dev-Modus:</strong> Stripe ist nicht eingerichtet. „Test-Abo aktivieren“ schaltet den Workspace ohne Zahlung frei und ist nur für Entwicklung und Tests gedacht.</Notice>}
+        {!cfg.stripeCheckout && cfg.devMode && <Notice><strong>Dev-Modus:</strong> Stripe ist nicht eingerichtet. „Test-Abo aktivieren“ schaltet dein Konto ohne Zahlung frei und ist nur für Entwicklung und Tests gedacht.</Notice>}
         {!cfg.stripeCheckout && !cfg.devMode && <Notice>Die Bezahlung ist auf diesem Server noch nicht eingerichtet. Bitte wende dich an den Betreiber.</Notice>}
         <Notice>Preise sind Platzhalter und per Konfiguration änderbar. Apple- und Google-In-App-Käufe für native Apps folgen später.</Notice>
       </div>

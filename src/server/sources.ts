@@ -117,7 +117,7 @@ export async function importSource(workspace: Workspace, urlInput: string): Prom
   const existing = db.select().from(siteSources).where(and(eq(siteSources.workspaceId, workspace.id), eq(siteSources.url, url))).get();
   let row = existing;
   if (!row) {
-    if (listSources(workspace.id).length >= MAX_SOURCES) return { ok: false, error: `Mehr als ${MAX_SOURCES} Quellen sind im MVP nicht möglich.` };
+    if (listSources(workspace.id).length >= MAX_SOURCES) return { ok: false, error: `Mehr als ${MAX_SOURCES} Websites sind nicht möglich. Entferne zuerst eine.` };
     row = { id: crypto.randomUUID(), workspaceId: workspace.id, url, title: url, description: "", language: "", textExcerpt: "", headings: [], images: [], linksFound: 0, status: "pending", errorMessage: null, lastCrawledAt: null, createdAt: new Date().toISOString() };
     db.insert(siteSources).values(row).run();
   }

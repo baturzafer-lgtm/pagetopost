@@ -38,7 +38,7 @@ export async function importSourceAction(_: FormState, formData: FormData): Prom
   revalidatePath("/quellen");
   revalidatePath("/vorschlaege");
   if (!res.ok) return { error: res.error };
-  redirect(`/vorschlaege?neu=1${noteParam(res.value.note)}`);
+  redirect(`/vorschlaege?neu=1&quelle=${res.value.source.id}${noteParam(res.value.note)}`);
 }
 
 export async function reimportSourceAction(sourceId: string) {

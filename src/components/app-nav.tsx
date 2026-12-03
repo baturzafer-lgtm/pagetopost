@@ -29,7 +29,7 @@ export function Sidebar({ workspaceName, userName }: { workspaceName: string; us
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white p-4 lg:flex">
       <Logo href="/dashboard" className="px-2 py-2 text-lg" />
-      <p className="mt-4 truncate rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Workspace: <strong>{workspaceName}</strong></p>
+      <p className="mt-4 truncate rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Unternehmen: <strong>{workspaceName}</strong></p>
       <nav className="mt-4 flex flex-1 flex-col gap-1" aria-label="Hauptnavigation">
         {items.map((i) => (
           <Link

@@ -1,0 +1,109 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import { Logo } from "./logo";
+
+const items = [
+  { href: "/dashboard", label: "Übersicht", icon: "▦", primary: true },
+  { href: "/quellen", label: "Quellen", icon: "🌐", primary: true },
+  { href: "/vorschlaege", label: "Vorschläge", icon: "✨", primary: true },
+  { href: "/pipeline", label: "Pipeline", icon: "📤", primary: true },
+  { href: "/ki-keys", label: "KI & Budgets", icon: "🔑" },
+  { href: "/social", label: "Social Accounts", icon: "🔗" },
+  { href: "/billing", label: "Abo & Billing", icon: "💳" },
+  { href: "/team", label: "Team", icon: "👥" },
+  { href: "/settings", label: "Einstellungen", icon: "⚙️" },
+];
+
+function useActive() {
+  const pathname = usePathname();
+  return (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+}
+
+export function Sidebar({ workspaceName }: { workspaceName: string }) {
+  const isActive = useActive();
+  return (
+    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white p-4 lg:flex">
+      <Logo href="/dashboard" className="px-2 py-2 text-lg" />
+      <p className="mt-4 truncate rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">Workspace: <strong>{workspaceName}</strong></p>
+      <nav className="mt-4 flex flex-1 flex-col gap-1" aria-label="Hauptnavigation">
+        {items.map((i) => (
+          <Link
+            key={i.href}
+            href={i.href}
+            aria-current={isActive(i.href) ? "page" : undefined}
+            className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium ${
+              isActive(i.href) ? "bg-brand-50 text-brand-700" : "text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            <span aria-hidden className="w-5 text-center">{i.icon}</span>
+            {i.label}
+          </Link>
+        ))}
+      </nav>
+      <Link href="/login" className="rounded-xl px-3 py-2 text-sm text-slate-500 hover:bg-slate-50">Abmelden</Link>
+    </aside>
+  );
+}
+
+export function MobileNav({ workspaceName }: { workspaceName: string }) {
+  const isActive = useActive();
+  const [open, setOpen] = useState(false);
+  const secondary = items.filter((i) => !i.primary);
+  return (
+    <>
+      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
+        <Logo href="/dashboard" />
+        <span className="max-w-[45%] truncate text-xs text-slate-500">{workspaceName}</span>
+      </header>
+      {open && (
+        <div className="fixed inset-0 z-30 lg:hidden" onClick={() => setOpen(false)}>
+          <div className="absolute inset-0 bg-black/30" />
+          <div
+            className="absolute inset-x-0 bottom-16 rounded-t-2xl bg-white p-3 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {secondary.map((i) => (
+              <Link
+                key={i.href}
+                href={i.href}
+                onClick={() => setOpen(false)}
+                className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium ${isActive(i.href) ? "bg-brand-50 text-brand-700" : "text-slate-700"}`}
+              >
+                <span aria-hidden className="w-5 text-center">{i.icon}</span>{i.label}
+              </Link>
+            ))}
+            <Link href="/login" className="block rounded-xl px-3 py-3 text-sm text-slate-500">Abmelden</Link>
+          </div>
+        </div>
+      )}
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden"
+        aria-label="Hauptnavigation mobil"
+      >
+        {items.filter((i) => i.primary).map((i) => (
+          <Link
+            key={i.href}
+            href={i.href}
+            aria-current={isActive(i.href) ? "page" : undefined}
+            className={`flex min-h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${isActive(i.href) ? "text-brand-700" : "text-slate-500"}`}
+          >
+            <span aria-hidden className="text-lg leading-none">{i.icon}</span>
+            {i.label}
+          </Link>
+        ))}
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="flex min-h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500"
+        >
+          <span aria-hidden className="text-lg leading-none">☰</span>
+          Mehr
+        </button>
+      </nav>
+    </>
+  );
+}

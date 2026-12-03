@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-brand-50: #f1f0ff;
+  --color-brand-100: #e4e2ff;
+  --color-brand-500: #6c5ce7;
+  --color-brand-600: #5a48d8;
+  --color-brand-700: #4a39bd;
+  --color-accent: #ff6b8b;
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+body {
+  background: #f7f7fb;
+  color: #1b1b2f;
+}
